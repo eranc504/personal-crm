@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Contact } from './types';
 import { useCrm } from './store/useCrm';
 import { TodayScreen } from './ui/TodayScreen';
@@ -7,6 +7,8 @@ import { ContactCard } from './ui/ContactCard';
 import { ContactForm } from './ui/ContactForm';
 import { QuickAdd } from './ui/QuickAdd';
 import { SettingsScreen } from './ui/SettingsScreen';
+import { applyPrefs, loadPrefs, savePrefs, type Prefs } from './ui/prefs';
+import { TabIcon } from './ui/TabIcon';
 
 type Tab = 'today' | 'contacts' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
@@ -19,6 +21,8 @@ export function App() {
   document.documentElement.dir = 'rtl';
   document.documentElement.lang = 'he';
   const crm = useCrm();
+  const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
+  useEffect(() => { applyPrefs(prefs); savePrefs(prefs); }, [prefs]);
   const [tab, setTab] = useState<Tab>('today');
   const [openId, setOpenId] = useState<string | null>(null);
   const [mode, setMode] = useState<'view' | 'edit' | 'add'>('view');
@@ -40,7 +44,7 @@ export function App() {
     screen = <TodayScreen contacts={crm.contacts} data={crm.data} onOpen={open} toggleFollowUp={crm.toggleFollowUp} />;
   } else if (tab === 'settings') {
     screen = <SettingsScreen status={crm.status} lastSync={crm.lastSync} message={crm.message} contacts={crm.contacts} data={crm.data}
-      signIn={() => void crm.signIn()} signOut={crm.signOut} restoreItem={crm.restoreItem} />;
+      signIn={() => void crm.signIn()} signOut={crm.signOut} restoreItem={crm.restoreItem} prefs={prefs} setPrefs={setPrefsState} />;
   } else if (mode === 'add') {
     screen = <QuickAdd existing={crm.contacts} onSave={crm.createContact} onDone={(c) => { if (c) setOpenId(c.resourceName); setMode('view'); }} />;
   } else if (current && mode === 'edit') {
@@ -66,7 +70,8 @@ export function App() {
       <nav class="tabs">
         {TABS.map((t) => (
           <button key={t.id} class={t.id === tab ? 'active' : ''} onClick={() => { setTab(t.id); if (t.id === 'contacts') closeCard(); }}>
-            {t.label}
+            <TabIcon id={t.id} />
+            <span>{t.label}</span>
           </button>
         ))}
       </nav>

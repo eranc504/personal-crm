@@ -3,6 +3,7 @@ import type { Contact, CrmData } from '../types';
 import { searchContacts } from '../logic/search';
 import { lastContactAt } from '../logic/today';
 import { fmtDate } from './labels';
+import { Avatar } from './Avatar';
 
 const val = (e: Event) => (e.target as HTMLInputElement).value;
 
@@ -54,8 +55,11 @@ export function ContactsScreen({ contacts, data, onOpen, onAdd }: {
         {rows.map(({ c, last }) => (
           <li key={c.resourceName}>
             <button class="item" onClick={() => onOpen(c)}>
-              <strong>{c.name}</strong>
-              <span class="muted">{[c.company, last ? `קשר אחרון ${fmtDate(last.toISOString())}` : ''].filter(Boolean).join(' · ')}</span>
+              <Avatar name={c.name} />
+              <span class="meta">
+                <strong>{c.name}</strong>
+                <span class="muted">{[c.company, last ? `קשר אחרון ${fmtDate(last.toISOString())}` : ''].filter(Boolean).join(' · ')}</span>
+              </span>
             </button>
           </li>
         ))}

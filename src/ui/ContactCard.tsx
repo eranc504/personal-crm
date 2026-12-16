@@ -3,6 +3,7 @@ import type { Contact, CrmData, FollowUp, Meeting, PersonalPoint, PointCategory 
 import { toWhatsappNumber } from '../logic/phone';
 import { CATEGORY_LABELS, KIND_LABELS, fmtDate } from './labels';
 import { DeleteContact } from './DeleteContact';
+import { Avatar } from './Avatar';
 
 export interface CardActions {
   addMeeting: (m: Omit<Meeting, 'id' | 'updatedAt'>) => void;
@@ -69,8 +70,13 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
   return (
     <div class="contact-card">
       <button class="link" onClick={a.onBack}>חזרה</button>
-      <h1>{contact.name}</h1>
-      {sub && <p class="muted">{sub}</p>}
+      <div class="hero">
+        <Avatar name={contact.name} large />
+        <div>
+          <h1>{contact.name}</h1>
+          {sub && <p class="muted">{sub}</p>}
+        </div>
+      </div>
       <div class="actions">
         {contact.phones[0] && <a role="link" href={`tel:${contact.phones[0]}`}>חיוג</a>}
         {contact.phones[0] && <a role="link" href={`https://wa.me/${toWhatsappNumber(contact.phones[0])}`}>וואטסאפ</a>}
