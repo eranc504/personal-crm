@@ -54,3 +54,49 @@ export async function listContacts(token: string): Promise<Contact[]> {
   } while (pageToken);
   return out;
 }
+
+export interface NewContact { name: string; phones: string[]; emails?: string[]; company?: string; title?: string }
+
+function toBody(c: { name: string; phones: string[]; emails?: string[]; company?: string; title?: string; note?: string; birthday?: { month: number; day: number; year?: number } }): Json {
+  const body: Json = {
+    names: [{ givenName: c.name }],
+    phoneNumbers: c.phones.filter(Boolean).map((value) => ({ value })),
+    emailAddresses: (c.emails ?? []).filter(Boolean).map((value) => ({ value })),
+    organizations: c.company || c.title ? [{ name: c.company ?? '', title: c.title ?? '' }] : [],
+  };
+  if (c.note !== undefined) body.biographies = c.note ? [{ value: c.note, contentType: 'TEXT_PLAIN' }] : [];
+  if (c.birthday) body.birthdays = [{ date: c.birthday }];
+  return body;
+}
+
+const json = (body: unknown): RequestInit => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+export async function createContact(token: string, input: NewContact): Promise<Contact> {
+  const res = await fetchJson(`${API}/people:createContact?personFields=${PERSON_FIELDS}`, { method: 'POST', ...json(toBody(input)) }, token);
+  return personToContact(res);
+}
+
+export async function updateContact(token: string, c: Contact): Promise<Contact> {
+  const fields = 'names,phoneNumbers,emailAddresses,organizations,biographies' + (c.birthday ? ',birthdays' : '');
+  const body = { ...toBody({ ...c, note: c.note ?? '' }), etag: c.etag };
+  const res = await fetchJson(`${API}/${c.resourceName}:updateContact?updatePersonFields=${fields}&personFields=${PERSON_FIELDS}`, { method: 'PATCH', ...json(body) }, token);
+  const updated = personToContact(res);
+  return { ...updated, labels: c.labels };
+}
+
+export async function deleteContact(token: string, resourceName: string): Promise<void> {
+  await fetchJson(`${API}/${resourceName}:deleteContact`, { method: 'DELETE' }, token);
+}
+
+export async function createLabel(token: string, name: string): Promise<{ resourceName: string; name: string }> {
+  const res = (await fetchJson(`${API}/contactGroups`, { method: 'POST', ...json({ contactGroup: { name } }) }, token)) as Json;
+  return { resourceName: res.resourceName, name: res.name };
+}
+
+/** Adds/removes the person to match `desired` given the `current` label group names. */
+export async function setLabels(token: string, resourceName: string, desired: string[], current: string[]): Promise<void> {
+  const add = desired.filter((g) => !current.includes(g));
+  const remove = current.filter((g) => !desired.includes(g));
+  for (const g of add) await fetchJson(`${API}/${g}/members:modify`, { method: 'POST', ...json({ resourceNamesToAdd: [resourceName] }) }, token);
+  for (const g of remove) await fetchJson(`${API}/${g}/members:modify`, { method: 'POST', ...json({ resourceNamesToRemove: [resourceName] }) }, token);
+}
