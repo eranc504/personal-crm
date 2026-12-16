@@ -59,3 +59,14 @@ test('saving a meeting passes contact id and summary', () => {
   expect(a.addMeeting).toHaveBeenCalledTimes(1);
   expect(a.addMeeting.mock.calls[0][0]).toMatchObject({ contactId: c.resourceName, summary: 'סיכמנו מחיר', kind: 'meeting' });
 });
+
+test('clearing the meeting date does not break saving (falls back to now)', () => {
+  const a = actions();
+  render(<ContactCard contact={c} data={crm()} {...a} />);
+  fireEvent.click(screen.getByRole('button', { name: 'פגישה חדשה' }));
+  fireEvent.input(screen.getByLabelText('תאריך'), { target: { value: '' } });
+  fireEvent.input(screen.getByLabelText('סיכום'), { target: { value: 'x' } });
+  fireEvent.click(screen.getByRole('button', { name: 'שמירת פגישה' }));
+  expect(a.addMeeting).toHaveBeenCalledTimes(1);
+  expect(Number.isNaN(new Date(a.addMeeting.mock.calls[0][0].at).getTime())).toBe(false);
+});

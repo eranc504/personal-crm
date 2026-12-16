@@ -32,7 +32,8 @@ function MeetingForm({ contactId, onSave, onCancel }: { contactId: string; onSav
   return (
     <form class="card" onSubmit={(e) => {
       e.preventDefault();
-      onSave({ contactId, kind, at: new Date(at).toISOString(), place: place || undefined, summary, decisions: decisions || undefined });
+      const when = new Date(at);
+      onSave({ contactId, kind, at: (Number.isNaN(when.getTime()) ? new Date() : when).toISOString(), place: place || undefined, summary, decisions: decisions || undefined });
     }}>
       <label>סוג
         <select value={kind} onChange={(e) => setKind(val(e) as Meeting['kind'])}>

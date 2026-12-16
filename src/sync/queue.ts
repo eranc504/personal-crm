@@ -15,6 +15,9 @@ export const pending = async (): Promise<QueuedOp[]> => (await cacheGet<QueuedOp
 export const clearQueue = () => serial(() => cacheSet(KEY, [] as QueuedOp[]));
 export const enqueue = (op: QueuedOp) => serial(async () => cacheSet(KEY, [...(await pending()), op]));
 
+/** The latest saveCrm snapshot contains every earlier one, so keep only that. */
+export const replacePending = (op: QueuedOp) => serial(() => cacheSet(KEY, [op]));
+
 export function flush(
   getToken: (force?: boolean) => Promise<string>,
   run: (op: QueuedOp, token: string) => Promise<void>,

@@ -25,3 +25,15 @@ test('local edits apply immediately and work while signed out or offline', async
   act(() => result.current.setEveryDays('people/1', 45));
   expect(result.current.data.settings[0].everyDays).toBe(45);
 });
+
+test('sign out wipes local data and the queue so accounts never mix', async () => {
+  const { pending } = await import('../sync/queue');
+  const { result } = renderHook(() => useCrm());
+  await waitFor(() => expect(result.current.status).toBe('signedOut'));
+  act(() => result.current.addPoint({ contactId: 'people/1', category: 'general', text: 'x' }));
+  await waitFor(async () => expect((await pending()).length).toBeGreaterThan(0));
+  await act(async () => { result.current.signOut(); });
+  await waitFor(async () => expect((await pending()).length).toBe(0));
+  expect(result.current.data.points).toHaveLength(0);
+  expect(result.current.contacts).toHaveLength(0);
+});

@@ -28,7 +28,7 @@ export function SettingsScreen({ status, lastSync, message, contacts, data, sign
         <h2>חשבון גוגל</h2>
         {status === 'signedOut'
           ? <button class="primary" onClick={signIn}>התחברות עם גוגל</button>
-          : <button onClick={signOut}>התנתקות</button>}
+          : <>{status === 'needsAuth' && <button class="primary" onClick={signIn}>חיבור מחדש לגוגל</button>} <button onClick={signOut}>התנתקות</button></>}
         {lastSync && <p class="muted">סנכרון אחרון: {new Date(lastSync).toLocaleString('he-IL')}</p>}
         {message && <p class="warn">{message}</p>}
       </section>

@@ -11,6 +11,8 @@ export interface Contact {
   birthday?: Birthday;
   note?: string;
   labels: string[];
+  /** Raw People API person, kept so edits preserve fields we do not show. */
+  raw?: unknown;
 }
 
 export interface Meeting {

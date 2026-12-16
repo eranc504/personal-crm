@@ -37,3 +37,9 @@ test('network error (offline) keeps the queue', async () => {
   const r = await flush(async () => 'tok', async () => { throw new TypeError('Failed to fetch'); });
   expect(r.remaining).toBe(1);
 });
+
+test('replacePending keeps a single latest saveCrm op', async () => {
+  const { replacePending } = await import('./queue');
+  await replacePending(op('1')); await replacePending(op('2')); await replacePending(op('3'));
+  expect((await pending()).map((o) => o.id)).toEqual(['3']);
+});

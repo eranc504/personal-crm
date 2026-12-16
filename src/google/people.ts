@@ -22,6 +22,7 @@ export function personToContact(person: unknown, groups: Map<string, string> = n
     phones: (p.phoneNumbers ?? []).map((x: Json) => x.value).filter(Boolean),
     emails: (p.emailAddresses ?? []).map((x: Json) => x.value).filter(Boolean),
     labels,
+    raw: p,
   };
   if (org?.name) contact.company = org.name;
   if (org?.title) contact.title = org.title;
@@ -76,12 +77,36 @@ export async function createContact(token: string, input: NewContact): Promise<C
   return personToContact(res);
 }
 
+export async function getContact(token: string, resourceName: string, groups: Map<string, string> = new Map()): Promise<Contact> {
+  const res = await fetchJson(`${API}/${resourceName}?personFields=${PERSON_FIELDS}`, {}, token);
+  return personToContact(res, groups);
+}
+
+const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+/** Sends only the fields the user changed, reusing existing entries so types and extra fields survive. */
 export async function updateContact(token: string, c: Contact): Promise<Contact> {
-  const fields = 'names,phoneNumbers,emailAddresses,organizations,biographies' + (c.birthday ? ',birthdays' : '');
-  const body = { ...toBody({ ...c, note: c.note ?? '' }), etag: c.etag };
-  const res = await fetchJson(`${API}/${c.resourceName}:updateContact?updatePersonFields=${fields}&personFields=${PERSON_FIELDS}`, { method: 'PATCH', ...json(body) }, token);
-  const updated = personToContact(res);
-  return { ...updated, labels: c.labels };
+  const orig = (c.raw ?? {}) as Json;
+  const base = personToContact(orig);
+  const body: Json = { etag: c.etag };
+  const fields: string[] = [];
+  const keep = (list: Json[] | undefined, values: string[]) =>
+    values.filter(Boolean).map((value) => { const hit = list?.find((e) => e.value === value); return hit ? { value, ...(hit.type ? { type: hit.type } : {}) } : { value }; });
+
+  if (c.name !== base.name) { fields.push('names'); body.names = [{ givenName: c.name }]; }
+  if (!sameList(c.phones, base.phones)) { fields.push('phoneNumbers'); body.phoneNumbers = keep(orig.phoneNumbers, c.phones); }
+  if (!sameList(c.emails, base.emails)) { fields.push('emailAddresses'); body.emailAddresses = keep(orig.emailAddresses, c.emails); }
+  if ((c.company ?? '') !== (base.company ?? '') || (c.title ?? '') !== (base.title ?? '')) {
+    fields.push('organizations');
+    const [first, ...rest] = (orig.organizations ?? []) as Json[];
+    body.organizations = c.company || c.title ? [{ ...(first ? { type: first.type, department: first.department } : {}), name: c.company ?? '', title: c.title ?? '' }, ...rest] : rest;
+  }
+  if ((c.note ?? '') !== (base.note ?? '')) { fields.push('biographies'); body.biographies = c.note ? [{ value: c.note, contentType: 'TEXT_PLAIN' }] : []; }
+  if (JSON.stringify(c.birthday ?? null) !== JSON.stringify(base.birthday ?? null)) { fields.push('birthdays'); body.birthdays = c.birthday ? [{ date: c.birthday }] : []; }
+
+  if (fields.length === 0) return c;
+  const res = await fetchJson(`${API}/${c.resourceName}:updateContact?updatePersonFields=${fields.join(',')}&personFields=${PERSON_FIELDS}`, { method: 'PATCH', ...json(body) }, token);
+  return { ...personToContact(res), labels: c.labels };
 }
 
 export async function deleteContact(token: string, resourceName: string): Promise<void> {

@@ -39,3 +39,43 @@ test('setLabels adds and removes only the difference', async () => {
   expect(urls.some((u) => u.includes('contactGroups/c/members:modify'))).toBe(true);
   expect(urls.some((u) => u.includes('contactGroups/b/'))).toBe(false);
 });
+
+const raw = {
+  resourceName: 'people/c9', etag: 'E',
+  names: [{ givenName: 'דנה', familyName: 'כהן', displayName: 'דנה כהן' }],
+  phoneNumbers: [{ value: '050-111', type: 'mobile' }, { value: '03-222', type: 'work' }],
+  emailAddresses: [{ value: 'a@x.com', type: 'work' }],
+  organizations: [{ name: 'אלפא', title: 'מנהלת', department: 'כספים' }],
+};
+import { personToContact } from './people';
+
+test('changing only the company leaves names and phones untouched and keeps department', async () => {
+  const c = { ...personToContact(raw), company: 'בטא' };
+  await updateContact('tok', c);
+  const url = calls[0].url;
+  const fields = decodeURIComponent(url.split('updatePersonFields=')[1].split('&')[0]).split(',');
+  expect(fields).toEqual(['organizations']);
+  const body = JSON.parse(calls[0].init.body as string);
+  expect(body.names).toBeUndefined();
+  expect(body.organizations[0]).toMatchObject({ name: 'בטא', title: 'מנהלת', department: 'כספים' });
+});
+test('editing the phone list keeps the type of entries that stay', async () => {
+  const c = { ...personToContact(raw), phones: ['050-111', '052-999'] };
+  await updateContact('tok', c);
+  const body = JSON.parse(calls[0].init.body as string);
+  expect(body.phoneNumbers).toEqual([{ value: '050-111', type: 'mobile' }, { value: '052-999' }]);
+  expect(body.emailAddresses).toBeUndefined();
+});
+test('clearing a birthday sends birthdays so Google removes it', async () => {
+  const withB = { ...raw, birthdays: [{ date: { year: 1980, month: 1, day: 2 } }] };
+  const c = { ...personToContact(withB), birthday: undefined };
+  await updateContact('tok', c);
+  expect(decodeURIComponent(calls[0].url)).toContain('birthdays');
+  expect(JSON.parse(calls[0].init.body as string).birthdays).toEqual([]);
+});
+test('nothing changed means no request', async () => {
+  const c = personToContact(raw);
+  const r = await updateContact('tok', c);
+  expect(calls).toHaveLength(0);
+  expect(r.etag).toBe('E');
+});

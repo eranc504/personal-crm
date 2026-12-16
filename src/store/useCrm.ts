@@ -4,12 +4,13 @@ import { emptyCrmData, mergeCrm, softDelete, upsertSetting } from '../logic/crmD
 import { cacheGet, cacheSet } from './localCache';
 import { getAccessToken, hasSignedInBefore, invalidateToken, signOut as authSignOut } from '../google/auth';
 import { HttpError } from '../google/fetchJson';
+import { AuthError } from '../google/errors';
 import * as people from '../google/people';
 import type { NewContact } from '../google/people';
 import { syncCrm } from '../sync/syncCrm';
-import { enqueue, flush } from '../sync/queue';
+import { clearQueue, flush, replacePending } from '../sync/queue';
 
-export type Status = 'loading' | 'signedOut' | 'ready';
+export type Status = 'loading' | 'signedOut' | 'needsAuth' | 'ready';
 
 const uid = () => crypto.randomUUID();
 const stamp = () => new Date().toISOString();
@@ -40,7 +41,11 @@ export function useCrm() {
 
   const runQueue = useCallback(async () => {
     const r = await flush(
-      (force) => { if (force) invalidateToken(); return getAccessToken({ interactive: false }); },
+      async (force) => {
+        if (force) invalidateToken();
+        try { return await getAccessToken({ interactive: false }); }
+        catch (e) { if (e instanceof AuthError) setStatus((st) => (st === 'signedOut' ? st : 'needsAuth')); throw e; }
+      },
       async (op, token) => {
         const merged = await syncCrm(token, op.payload as CrmData);
         applyData(mergeCrm(dataRef.current, merged));
@@ -53,7 +58,7 @@ export function useCrm() {
 
   const mutate = useCallback((fn: (d: CrmData) => CrmData) => {
     applyData(fn(dataRef.current));
-    void enqueue({ id: uid(), kind: 'saveCrm', payload: dataRef.current }).then(runQueue);
+    void replacePending({ id: uid(), kind: 'saveCrm', payload: dataRef.current }).then(runQueue);
   }, [applyData, runQueue]);
 
   const refresh = useCallback(async () => {
@@ -62,12 +67,17 @@ export function useCrm() {
       setContacts(list);
       void cacheSet('contacts', list);
       setLabels(await withToken((t) => people.listLabels(t)));
-      await enqueue({ id: uid(), kind: 'saveCrm', payload: dataRef.current });
+      await replacePending({ id: uid(), kind: 'saveCrm', payload: dataRef.current });
       await runQueue();
-      setStatus('ready');
-    } catch {
-      setMessage('אין חיבור לגוגל כרגע, מוצג המידע השמור במכשיר');
-      setStatus('ready');
+      setStatus((st) => (st === 'needsAuth' ? st : 'ready'));
+    } catch (e) {
+      if (e instanceof AuthError) {
+        setMessage('נדרש חיבור מחדש לגוגל. השינויים נשמרים במכשיר');
+        setStatus('needsAuth');
+      } else {
+        setMessage('אין חיבור לגוגל כרגע, מוצג המידע השמור במכשיר');
+        setStatus('ready');
+      }
     }
   }, [runQueue]);
 
@@ -89,7 +99,18 @@ export function useCrm() {
     catch (e) { setMessage('ההתחברות נכשלה: ' + (e as Error).message); }
   }, [refresh]);
 
-  const signOut = useCallback(() => { authSignOut(); setStatus('signedOut'); }, []);
+  const signOut = useCallback(() => {
+    authSignOut();
+    void clearQueue();
+    void cacheSet('contacts', [] as Contact[]);
+    void cacheSet('lastSync', '');
+    setContacts([]);
+    setLabels([]);
+    setLastSync(null);
+    setMessage('');
+    applyData(emptyCrmData());
+    setStatus('signedOut');
+  }, [applyData]);
 
   const guard = async <T,>(fn: () => Promise<T>): Promise<T> => {
     try { return await fn(); } catch (e) { setMessage('הפעולה נכשלה, בדוק חיבור ונסה שוב'); throw e; }
@@ -101,25 +122,42 @@ export function useCrm() {
     return c;
   });
 
+  const replaceContact = (c: Contact) =>
+    setContacts((prev) => { const next = prev.map((x) => (x.resourceName === c.resourceName ? c : x)); void cacheSet('contacts', next); return next; });
+
   const saveContact = (updated: Contact, original: Contact) => guard(async () => {
-    let result = await withToken((t) => people.updateContact(t, updated));
     const nameToGroup = new Map(labels.map((l) => [l.name, l.resourceName]));
-    const resolved: string[] = [];
-    for (const name of updated.labels) {
-      let g = nameToGroup.get(name);
-      if (!g) {
-        const created = await withToken((t) => people.createLabel(t, name));
-        g = created.resourceName;
-        nameToGroup.set(name, g);
-        setLabels((prev) => [...prev, created]);
+    const reload = async () => {
+      const groups = new Map([...nameToGroup].map(([n, g]) => [g, n] as [string, string]));
+      const fresh = await withToken((t) => people.getContact(t, updated.resourceName, groups));
+      replaceContact(fresh);
+      return fresh;
+    };
+    const changedLabels = updated.labels.length !== original.labels.length || updated.labels.some((l) => !original.labels.includes(l));
+    try {
+      const result = await withToken((t) => people.updateContact(t, updated));
+      const resolved: string[] = [];
+      for (const name of updated.labels) {
+        let g = nameToGroup.get(name);
+        if (!g) {
+          const created = await withToken((t) => people.createLabel(t, name));
+          g = created.resourceName;
+          nameToGroup.set(name, g);
+          setLabels((prev) => [...prev, created]);
+        }
+        resolved.push(g);
       }
-      resolved.push(g);
+      const current = original.labels.map((n) => nameToGroup.get(n)).filter((x): x is string => !!x);
+      await withToken((t) => people.setLabels(t, updated.resourceName, resolved, current));
+      if (changedLabels) return await reload();
+      const done = { ...result, labels: updated.labels };
+      replaceContact(done);
+      return done;
+    } catch (e) {
+      // Google may already have changed the contact (new etag): reload so the next save is not rejected.
+      await reload().catch(() => {});
+      throw e;
     }
-    const current = original.labels.map((n) => nameToGroup.get(n)).filter((x): x is string => !!x);
-    await withToken((t) => people.setLabels(t, updated.resourceName, resolved, current));
-    result = { ...result, labels: updated.labels };
-    setContacts((prev) => { const next = prev.map((c) => (c.resourceName === result.resourceName ? result : c)); void cacheSet('contacts', next); return next; });
-    return result;
   });
 
   const deleteContact = (resourceName: string) => guard(async () => {

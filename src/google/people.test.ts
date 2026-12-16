@@ -17,7 +17,7 @@ test('maps a full person, labels only from user groups', () => {
   expect(c).toEqual({
     resourceName: 'people/c1', etag: 'E1', name: 'דנה כהן', phones: ['050-123 4567', '+972521111111'],
     emails: ['d@x.com'], company: 'אלפא', title: 'סמנכ"לית', birthday: { year: 1985, month: 3, day: 9 },
-    note: 'הערה', labels: ['לקוחות'],
+    note: 'הערה', labels: ['לקוחות'], raw: full,
   });
 });
 test('maps a sparse person without throwing (no name, birthday without year)', () => {

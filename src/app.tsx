@@ -60,6 +60,7 @@ export function App() {
     <div class="app">
       <main class="screen">
         {crm.message && tab !== 'settings' && <p class="banner">{crm.message}</p>}
+        {crm.status === 'needsAuth' && tab !== 'settings' && <button class="primary" onClick={() => void crm.signIn()}>חיבור מחדש לגוגל</button>}
         {screen}
       </main>
       <nav class="tabs">
