@@ -13,3 +13,9 @@ test('a failed silent sign-in asks for reconnect instead of pretending to be off
   const { result } = renderHook(() => useCrm());
   await waitFor(() => expect(result.current.status).toBe('needsAuth'));
 });
+
+test('the real reason is shown and the reconnect state is kept', async () => {
+  const { result } = renderHook(() => useCrm());
+  await waitFor(() => expect(result.current.status).toBe('needsAuth'));
+  expect(result.current.message).toContain('popup_failed_to_open');
+});

@@ -33,7 +33,7 @@ export function getAccessToken(opts: { interactive: boolean } = { interactive: t
         if (!google.accounts.oauth2.hasGrantedAllScopes(r, ...SCOPES.split(' '))) {
           return reject(new AuthError('חסרות הרשאות: יש לאשר גישה לאנשי קשר ולדרייב'));
         }
-        cached = { token: r.access_token, exp: Date.now() + Number(r.expires_in) * 1000 };
+        cached = { token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 };
         localStorage.setItem(FLAG, '1');
         resolve(r.access_token);
       },

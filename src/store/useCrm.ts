@@ -72,7 +72,7 @@ export function useCrm() {
       setStatus((st) => (st === 'needsAuth' ? st : 'ready'));
     } catch (e) {
       if (e instanceof AuthError) {
-        setMessage('נדרש חיבור מחדש לגוגל. השינויים נשמרים במכשיר');
+        setMessage(`נדרש חיבור מחדש לגוגל (${e.message}). השינויים נשמרים במכשיר`);
         setStatus('needsAuth');
       } else {
         setMessage('אין חיבור לגוגל כרגע, מוצג המידע השמור במכשיר');
@@ -96,7 +96,10 @@ export function useCrm() {
 
   const signIn = useCallback(async () => {
     try { await getAccessToken({ interactive: true }); setStatus('loading'); await refresh(); }
-    catch (e) { setMessage('ההתחברות נכשלה: ' + (e as Error).message); }
+    catch (e) {
+      setMessage('ההתחברות נכשלה: ' + (e as Error).message);
+      setStatus((st) => (st === 'loading' ? 'needsAuth' : st));
+    }
   }, [refresh]);
 
   const signOut = useCallback(() => {

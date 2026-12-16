@@ -35,3 +35,17 @@ test('full grant resolves the token', async () => {
   const { getAccessToken } = await import('./auth');
   expect(await getAccessToken({ interactive: true })).toBe('tok');
 });
+
+test('a token reply without expires_in is still cached (no repeated silent popups)', async () => {
+  const g = fakeGoogle({ granted: true, autoReply: false });
+  (globalThis as any).google.accounts.oauth2.initTokenClient = (cfg: any) => ({
+    requestAccessToken: () => cfg.callback({ access_token: 'tok' }),
+  });
+  const { getAccessToken } = await import('./auth');
+  expect(await getAccessToken({ interactive: true })).toBe('tok');
+  const spy = vi.fn();
+  (globalThis as any).google.accounts.oauth2.initTokenClient = spy;
+  expect(await getAccessToken({ interactive: false })).toBe('tok');
+  expect(spy).not.toHaveBeenCalled();
+  expect(g.created()).toBe(0);
+});
