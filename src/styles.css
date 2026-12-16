@@ -6,3 +6,27 @@ body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; backgrou
 .tabs { position:fixed; bottom:0; inset-inline:0; display:flex; background:#fff; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
 .tabs button { flex:1; padding:14px 0; border:0; background:none; font-size:16px; color:var(--muted); }
 .tabs button.active { color:var(--blue); font-weight:600; }
+h1 { font-size: 22px; margin: 4px 0 12px; } h2 { font-size: 17px; margin: 18px 0 8px; } h3 { font-size: 14px; margin: 8px 0 4px; color: var(--muted); }
+.muted { color: var(--muted); font-size: 14px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+label { display:block; margin:8px 0; font-size:14px; }
+input, select, textarea { display:block; width:100%; padding:10px; margin-top:4px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+input[type=checkbox] { display:inline-block; width:auto; margin-inline-end:8px; }
+textarea { min-height:70px; }
+button { padding:10px 14px; border:1px solid var(--line); background:#fff; border-radius:8px; font:inherit; }
+button.primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+button.danger { color:#b91c1c; border-color:#fca5a5; }
+button.link { border:0; background:none; color:var(--blue); padding:4px; }
+button.x { border:0; background:none; color:var(--muted); padding:0 6px; }
+.row { display:flex; gap:8px; align-items:flex-end; margin:8px 0; flex-wrap:wrap; } .row > * { flex:1; }
+.list { list-style:none; padding:0; margin:0; } .list li { margin-bottom:8px; }
+.item { width:100%; text-align:start; display:flex; flex-direction:column; gap:2px; }
+.actions { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
+.actions a { padding:10px 14px; background:#fff; border:1px solid var(--line); border-radius:8px; color:var(--blue); text-decoration:none; }
+.tags span { background:#e0e7ff; color:#3730a3; padding:2px 8px; border-radius:99px; margin-inline-end:6px; font-size:13px; }
+.chip { display:inline-block; margin-inline-end:10px; }
+.timeline { list-style:none; padding:0; } .timeline li { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; margin:8px 0; position:relative; }
+.timeline li:first-child { border-color:var(--blue); }
+.warn, .banner { background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; padding:8px 12px; }
+.error { color:#b91c1c; }
+section ul { padding-inline-start:20px; }

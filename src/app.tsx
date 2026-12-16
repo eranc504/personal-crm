@@ -1,4 +1,12 @@
 import { useState } from 'preact/hooks';
+import type { Contact } from './types';
+import { useCrm } from './store/useCrm';
+import { TodayScreen } from './ui/TodayScreen';
+import { ContactsScreen } from './ui/ContactsScreen';
+import { ContactCard } from './ui/ContactCard';
+import { ContactForm } from './ui/ContactForm';
+import { QuickAdd } from './ui/QuickAdd';
+import { SettingsScreen } from './ui/SettingsScreen';
 
 type Tab = 'today' | 'contacts' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
@@ -10,13 +18,53 @@ const TABS: { id: Tab; label: string }[] = [
 export function App() {
   document.documentElement.dir = 'rtl';
   document.documentElement.lang = 'he';
+  const crm = useCrm();
   const [tab, setTab] = useState<Tab>('today');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [mode, setMode] = useState<'view' | 'edit' | 'add'>('view');
+
+  const open = (c: Contact) => { setOpenId(c.resourceName); setMode('view'); setTab('contacts'); };
+  const current = crm.contacts.find((c) => c.resourceName === openId);
+  const closeCard = () => { setOpenId(null); setMode('view'); };
+
+  let screen;
+  if (crm.status === 'signedOut' && tab !== 'settings') {
+    screen = (
+      <div class="card">
+        <h1>CRM אישי</h1>
+        <p>התחבר עם חשבון גוגל כדי לטעון את אנשי הקשר שלך.</p>
+        <button class="primary" onClick={() => void crm.signIn()}>התחברות עם גוגל</button>
+      </div>
+    );
+  } else if (tab === 'today') {
+    screen = <TodayScreen contacts={crm.contacts} data={crm.data} onOpen={open} toggleFollowUp={crm.toggleFollowUp} />;
+  } else if (tab === 'settings') {
+    screen = <SettingsScreen status={crm.status} lastSync={crm.lastSync} message={crm.message} contacts={crm.contacts} data={crm.data}
+      signIn={() => void crm.signIn()} signOut={crm.signOut} restoreItem={crm.restoreItem} />;
+  } else if (mode === 'add') {
+    screen = <QuickAdd existing={crm.contacts} onSave={crm.createContact} onDone={(c) => { if (c) setOpenId(c.resourceName); setMode('view'); }} />;
+  } else if (current && mode === 'edit') {
+    screen = <ContactForm contact={current} allLabels={crm.labels.map((l) => l.name)}
+      onSave={async (u) => { await crm.saveContact(u, current); setMode('view'); }} onCancel={() => setMode('view')} />;
+  } else if (current) {
+    screen = <ContactCard contact={current} data={crm.data}
+      addMeeting={crm.addMeeting} addFollowUp={crm.addFollowUp} toggleFollowUp={crm.toggleFollowUp}
+      addPoint={crm.addPoint} removeItem={crm.removeItem} setEveryDays={crm.setEveryDays}
+      onEdit={() => setMode('edit')} onBack={closeCard}
+      onDelete={() => { void crm.deleteContact(current.resourceName).then(closeCard).catch(() => {}); }} />;
+  } else {
+    screen = <ContactsScreen contacts={crm.contacts} data={crm.data} onOpen={open} onAdd={() => setMode('add')} />;
+  }
+
   return (
     <div class="app">
-      <main class="screen" data-tab={tab} />
+      <main class="screen">
+        {crm.message && tab !== 'settings' && <p class="banner">{crm.message}</p>}
+        {screen}
+      </main>
       <nav class="tabs">
         {TABS.map((t) => (
-          <button key={t.id} class={t.id === tab ? 'active' : ''} onClick={() => setTab(t.id)}>
+          <button key={t.id} class={t.id === tab ? 'active' : ''} onClick={() => { setTab(t.id); if (t.id === 'contacts') closeCard(); }}>
             {t.label}
           </button>
         ))}
