@@ -1,0 +1,8 @@
+:root { --blue:#1a56db; --bg:#f6f7f9; --text:#1c1f26; --muted:#6b7280; --line:#e5e7eb; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--text); }
+.app { display:flex; flex-direction:column; min-height:100dvh; }
+.screen { flex:1; padding:16px 16px 88px; }
+.tabs { position:fixed; bottom:0; inset-inline:0; display:flex; background:#fff; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+.tabs button { flex:1; padding:14px 0; border:0; background:none; font-size:16px; color:var(--muted); }
+.tabs button.active { color:var(--blue); font-weight:600; }

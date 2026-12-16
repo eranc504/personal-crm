@@ -1,0 +1,62 @@
+export interface Birthday { month: number; day: number; year?: number }
+
+export interface Contact {
+  resourceName: string;
+  etag: string;
+  name: string;
+  phones: string[];
+  emails: string[];
+  company?: string;
+  title?: string;
+  birthday?: Birthday;
+  note?: string;
+  labels: string[];
+}
+
+export interface Meeting {
+  id: string;
+  contactId: string;
+  at: string;
+  kind: 'meeting' | 'call' | 'message';
+  place?: string;
+  summary: string;
+  decisions?: string;
+  updatedAt: string;
+  deletedAt?: string;
+}
+
+export interface FollowUp {
+  id: string;
+  contactId: string;
+  meetingId?: string;
+  text: string;
+  due?: string;
+  done: boolean;
+  updatedAt: string;
+  deletedAt?: string;
+}
+
+export type PointCategory = 'family' | 'hobbies' | 'preferences' | 'general';
+
+export interface PersonalPoint {
+  id: string;
+  contactId: string;
+  category: PointCategory;
+  text: string;
+  updatedAt: string;
+  deletedAt?: string;
+}
+
+export interface ContactSetting {
+  contactId: string;
+  everyDays?: number;
+  updatedAt: string;
+}
+
+export interface CrmData {
+  version: 1;
+  meetings: Meeting[];
+  followUps: FollowUp[];
+  points: PersonalPoint[];
+  settings: ContactSetting[];
+}
