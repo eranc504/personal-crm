@@ -7,8 +7,8 @@ import { Avatar } from './Avatar';
 
 const val = (e: Event) => (e.target as HTMLInputElement).value;
 
-export function ContactsScreen({ contacts, data, onOpen, onAdd }: {
-  contacts: Contact[]; data: CrmData; onOpen: (c: Contact) => void; onAdd: () => void;
+export function ContactsScreen({ contacts, data, onOpen, onAdd, onQuickLog }: {
+  contacts: Contact[]; data: CrmData; onOpen: (c: Contact) => void; onAdd: () => void; onQuickLog?: () => void;
 }) {
   const [query, setQuery] = useState('');
   const [label, setLabel] = useState('');
@@ -35,6 +35,7 @@ export function ContactsScreen({ contacts, data, onOpen, onAdd }: {
       <div class="row">
         <input type="search" placeholder="חיפוש" value={query} onInput={(e) => setQuery(val(e))} />
         <button class="primary" onClick={onAdd}>הוספה</button>
+        {onQuickLog && <button onClick={onQuickLog}>תיעוד מהיר</button>}
       </div>
       <div class="row">
         <label>תגית

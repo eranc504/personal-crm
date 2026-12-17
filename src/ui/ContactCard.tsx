@@ -15,6 +15,7 @@ export interface CardActions {
   onEdit: () => void;
   onDelete: () => void;
   onBack: () => void;
+  onQuickLog?: () => void;
 }
 
 const nowLocal = () => {
@@ -82,6 +83,7 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
         {contact.phones[0] && <a role="link" href={`https://wa.me/${toWhatsappNumber(contact.phones[0])}`}>וואטסאפ</a>}
         {contact.emails[0] && <a role="link" href={`mailto:${contact.emails[0]}`}>מייל</a>}
         <button onClick={a.onEdit}>עריכה</button>
+        {a.onQuickLog && <button onClick={a.onQuickLog}>תיעוד מהיר</button>}
       </div>
       {contact.labels.length > 0 && <p class="tags">{contact.labels.map((l) => <span key={l}>{l}</span>)}</p>}
 

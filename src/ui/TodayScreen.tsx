@@ -1,8 +1,8 @@
 import type { Contact, CrmData } from '../types';
 import { computeToday } from '../logic/today';
 
-export function TodayScreen({ contacts, data, now = new Date(), onOpen, toggleFollowUp }: {
-  contacts: Contact[]; data: CrmData; now?: Date; onOpen: (c: Contact) => void; toggleFollowUp: (id: string) => void;
+export function TodayScreen({ contacts, data, now = new Date(), onOpen, toggleFollowUp, onQuickLog }: {
+  contacts: Contact[]; data: CrmData; now?: Date; onOpen: (c: Contact) => void; toggleFollowUp: (id: string) => void; onQuickLog?: () => void;
 }) {
   const t = computeToday(contacts, data, now);
   const byId = new Map(contacts.map((c) => [c.resourceName, c]));
@@ -10,6 +10,7 @@ export function TodayScreen({ contacts, data, now = new Date(), onOpen, toggleFo
   return (
     <div>
       <h1>היום</h1>
+      {onQuickLog && <button class="primary wide" onClick={onQuickLog}>תיעוד מהיר</button>}
       {empty && <p class="muted">אין משהו דחוף היום</p>}
       {t.dueFollowUps.length > 0 && (
         <section>

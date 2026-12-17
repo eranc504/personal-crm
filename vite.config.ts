@@ -18,6 +18,10 @@ export default defineConfig({
         dir: 'rtl',
         display: 'standalone',
         start_url: base,
+        shortcuts: [
+          { name: 'איש קשר חדש', short_name: 'איש קשר', url: `${base}?action=new-contact`, icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'תיעוד מהיר', short_name: 'תיעוד', url: `${base}?action=quick-log`, icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+        ],
         scope: base,
         background_color: '#f7f4ee',
         theme_color: '#14213d',

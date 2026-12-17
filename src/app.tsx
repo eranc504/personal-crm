@@ -9,6 +9,8 @@ import { QuickAdd } from './ui/QuickAdd';
 import { SettingsScreen } from './ui/SettingsScreen';
 import { applyPrefs, loadPrefs, savePrefs, type Prefs } from './ui/prefs';
 import { TabIcon } from './ui/TabIcon';
+import { QuickLog } from './ui/QuickLog';
+import { readLaunchAction } from './launchAction';
 
 type Tab = 'today' | 'contacts' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
@@ -25,14 +27,24 @@ export function App() {
   useEffect(() => { applyPrefs(prefs); savePrefs(prefs); }, [prefs]);
   const [tab, setTab] = useState<Tab>('today');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [mode, setMode] = useState<'view' | 'edit' | 'add'>('view');
+  const [mode, setMode] = useState<'view' | 'edit' | 'add' | 'quicklog'>('view');
+  useEffect(() => {
+    const action = readLaunchAction(location.search);
+    if (!action) return;
+    setTab('contacts');
+    setMode(action === 'new-contact' ? 'add' : 'quicklog');
+    history.replaceState(null, '', location.pathname);
+  }, []);
 
   const open = (c: Contact) => { setOpenId(c.resourceName); setMode('view'); setTab('contacts'); };
   const current = crm.contacts.find((c) => c.resourceName === openId);
   const closeCard = () => { setOpenId(null); setMode('view'); };
 
   let screen;
-  if (crm.status === 'signedOut' && tab !== 'settings') {
+  if (crm.status !== 'signedOut' && tab !== 'settings' && mode === 'quicklog') {
+    screen = <QuickLog contacts={crm.contacts} data={crm.data} preselected={current} addMeeting={crm.addMeeting} addFollowUp={crm.addFollowUp}
+      onDone={(c) => { if (c) { setOpenId(c.resourceName); setTab('contacts'); } setMode('view'); }} onCancel={() => setMode('view')} />;
+  } else if (crm.status === 'signedOut' && tab !== 'settings') {
     screen = (
       <div class="card">
         <h1>CRM אישי</h1>
@@ -41,7 +53,7 @@ export function App() {
       </div>
     );
   } else if (tab === 'today') {
-    screen = <TodayScreen contacts={crm.contacts} data={crm.data} onOpen={open} toggleFollowUp={crm.toggleFollowUp} />;
+    screen = <TodayScreen contacts={crm.contacts} data={crm.data} onOpen={open} toggleFollowUp={crm.toggleFollowUp} onQuickLog={() => { setOpenId(null); setMode('quicklog'); }} />;
   } else if (tab === 'settings') {
     screen = <SettingsScreen status={crm.status} lastSync={crm.lastSync} message={crm.message} contacts={crm.contacts} data={crm.data}
       signIn={() => void crm.signIn()} signOut={crm.signOut} restoreItem={crm.restoreItem} prefs={prefs} setPrefs={setPrefsState} />;
@@ -54,10 +66,10 @@ export function App() {
     screen = <ContactCard contact={current} data={crm.data}
       addMeeting={crm.addMeeting} addFollowUp={crm.addFollowUp} toggleFollowUp={crm.toggleFollowUp}
       addPoint={crm.addPoint} removeItem={crm.removeItem} setEveryDays={crm.setEveryDays}
-      onEdit={() => setMode('edit')} onBack={closeCard}
+      onEdit={() => setMode('edit')} onBack={closeCard} onQuickLog={() => setMode('quicklog')}
       onDelete={() => { void crm.deleteContact(current.resourceName).then(closeCard).catch(() => {}); }} />;
   } else {
-    screen = <ContactsScreen contacts={crm.contacts} data={crm.data} onOpen={open} onAdd={() => setMode('add')} />;
+    screen = <ContactsScreen contacts={crm.contacts} data={crm.data} onOpen={open} onAdd={() => setMode('add')} onQuickLog={() => setMode('quicklog')} />;
   }
 
   return (
@@ -69,7 +81,7 @@ export function App() {
       </main>
       <nav class="tabs">
         {TABS.map((t) => (
-          <button key={t.id} class={t.id === tab ? 'active' : ''} onClick={() => { setTab(t.id); if (t.id === 'contacts') closeCard(); }}>
+          <button key={t.id} class={t.id === tab ? 'active' : ''} onClick={() => { setTab(t.id); setMode('view'); if (t.id === 'contacts') closeCard(); }}>
             <TabIcon id={t.id} />
             <span>{t.label}</span>
           </button>

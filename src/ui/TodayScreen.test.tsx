@@ -30,3 +30,10 @@ test('ticking a task and opening a contact', () => {
   fireEvent.click(screen.getByText('דנה'));
   expect(open).toHaveBeenCalledWith(contacts[0]);
 });
+
+test('quick log button appears on Today when provided', () => {
+  const onQuickLog = vi.fn();
+  render(<TodayScreen contacts={contacts} data={crm()} now={now} onOpen={() => {}} toggleFollowUp={() => {}} onQuickLog={onQuickLog} />);
+  fireEvent.click(screen.getByRole('button', { name: 'תיעוד מהיר' }));
+  expect(onQuickLog).toHaveBeenCalledTimes(1);
+});
