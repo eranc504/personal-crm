@@ -39,3 +39,12 @@ test('tapping a contact opens it', () => {
   fireEvent.click(screen.getByText('בני'));
   expect(onOpen).toHaveBeenCalledWith(contacts[1]);
 });
+
+test('empty list explains where to change the filter', () => {
+  render(<ContactsScreen contacts={[]} data={data} onOpen={() => {}} onAdd={() => {}} />);
+  expect(screen.getByText('אין אנשי קשר להצגה. אפשר לשנות את הסינון בהגדרות')).toBeTruthy();
+});
+test('hidden labels are not offered in the label filter', () => {
+  render(<ContactsScreen contacts={contacts} data={data} hiddenLabels={['לקוחות']} onOpen={() => {}} onAdd={() => {}} />);
+  expect(screen.queryByRole('option', { name: 'לקוחות' })).toBeNull();
+});

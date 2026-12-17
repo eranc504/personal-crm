@@ -2,6 +2,7 @@ import type { Contact, CrmData } from '../types';
 import type { Status } from '../store/useCrm';
 import { buildExportRows, exportToXlsx } from '../logic/exportXlsx';
 import { FONT_SCALES, type Prefs, type Theme } from './prefs';
+import { filterVisible } from '../logic/visibility';
 
 const THEMES: { id: Theme; label: string }[] = [
   { id: 'light', label: 'בהיר' },
@@ -9,8 +10,8 @@ const THEMES: { id: Theme; label: string }[] = [
   { id: 'system', label: 'לפי המכשיר' },
 ];
 
-export function SettingsScreen({ status, lastSync, message, contacts, data, signIn, signOut, restoreItem, prefs, setPrefs }: {
-  prefs: Prefs; setPrefs: (p: Prefs) => void;
+export function SettingsScreen({ status, lastSync, message, contacts, data, signIn, signOut, restoreItem, prefs, setPrefs, labels }: {
+  prefs: Prefs; setPrefs: (p: Prefs) => void; labels: string[];
   status: Status; lastSync: string | null; message: string; contacts: Contact[]; data: CrmData;
   signIn: () => void; signOut: () => void; restoreItem: (kind: 'meeting' | 'followUp' | 'point', id: string) => void;
 }) {
@@ -19,6 +20,13 @@ export function SettingsScreen({ status, lastSync, message, contacts, data, sign
     ...data.followUps.filter((x) => x.deletedAt).map((x) => ({ kind: 'followUp' as const, id: x.id, text: x.text, at: x.deletedAt! })),
     ...data.points.filter((x) => x.deletedAt).map((x) => ({ kind: 'point' as const, id: x.id, text: x.text, at: x.deletedAt! })),
   ].sort((a, b) => b.at.localeCompare(a.at));
+
+  const names = [...new Set([...labels, ...contacts.flatMap((c) => c.labels)])];
+  const count = (n: string) => contacts.filter((c) => c.labels.includes(n)).length;
+  const unlabeled = contacts.filter((c) => c.labels.length === 0).length;
+  const hiddenCount = contacts.length - filterVisible(contacts, prefs).length;
+  const toggleLabel = (n: string) =>
+    setPrefs({ ...prefs, hiddenLabels: prefs.hiddenLabels.includes(n) ? prefs.hiddenLabels.filter((x) => x !== n) : [...prefs.hiddenLabels, n] });
 
   async function download() {
     const blob = await exportToXlsx(buildExportRows(contacts, data));
@@ -51,6 +59,25 @@ export function SettingsScreen({ status, lastSync, message, contacts, data, sign
             ))}
           </div>
         </div>
+      </section>
+      <section>
+        <h2>אנשי קשר מוצגים</h2>
+        <p class="muted">סמן את התגיות שברצונך לראות. איש קשר מוצג אם יש לו לפחות תגית אחת מסומנת.</p>
+        <div class="row">
+          <button onClick={() => setPrefs({ ...prefs, hiddenLabels: [], hideUnlabeled: false })}>הצג הכול</button>
+          <button onClick={() => setPrefs({ ...prefs, hiddenLabels: names, hideUnlabeled: true })}>הסתר הכול</button>
+        </div>
+        <ul class="checks">
+          {names.map((n) => (
+            <li key={n}>
+              <label class="check"><input type="checkbox" checked={!prefs.hiddenLabels.includes(n)} onChange={() => toggleLabel(n)} /><span>{n}</span><span class="count">{count(n)}</span></label>
+            </li>
+          ))}
+          <li>
+            <label class="check"><input type="checkbox" checked={!prefs.hideUnlabeled} onChange={() => setPrefs({ ...prefs, hideUnlabeled: !prefs.hideUnlabeled })} /><span>ללא תגית</span><span class="count">{unlabeled}</span></label>
+          </li>
+        </ul>
+        {hiddenCount > 0 && <p class="muted">{`מוסתרים כרגע: ${hiddenCount} מתוך ${contacts.length}`}</p>}
       </section>
       <section>
         <h2>חשבון גוגל</h2>

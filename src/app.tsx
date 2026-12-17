@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { filterVisible } from './logic/visibility';
 import type { Contact } from './types';
 import { useCrm } from './store/useCrm';
 import { TodayScreen } from './ui/TodayScreen';
@@ -26,6 +27,7 @@ export function App() {
   const crm = useCrm();
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   useEffect(() => { applyPrefs(prefs); savePrefs(prefs); }, [prefs]);
+  const visible = useMemo(() => filterVisible(crm.contacts, prefs), [crm.contacts, prefs]);
   const [tab, setTab] = useState<Tab>('today');
   const [openId, setOpenId] = useState<string | null>(null);
   const [mode, setMode] = useState<'view' | 'edit' | 'add' | 'quicklog' | 'prep'>('view');
@@ -43,7 +45,7 @@ export function App() {
 
   let screen;
   if (crm.status !== 'signedOut' && tab !== 'settings' && mode === 'quicklog') {
-    screen = <QuickLog contacts={crm.contacts} data={crm.data} preselected={current} addMeeting={crm.addMeeting} addFollowUp={crm.addFollowUp}
+    screen = <QuickLog contacts={visible} data={crm.data} preselected={current} addMeeting={crm.addMeeting} addFollowUp={crm.addFollowUp}
       onDone={(c) => { if (c) { setOpenId(c.resourceName); setTab('contacts'); } setMode('view'); }} onCancel={() => setMode('view')} />;
   } else if (crm.status === 'signedOut' && tab !== 'settings') {
     screen = (
@@ -54,10 +56,10 @@ export function App() {
       </div>
     );
   } else if (tab === 'today') {
-    screen = <TodayScreen contacts={crm.contacts} data={crm.data} onOpen={open} toggleFollowUp={crm.toggleFollowUp} onQuickLog={() => { setOpenId(null); setMode('quicklog'); }} />;
+    screen = <TodayScreen contacts={visible} data={crm.data} onOpen={open} toggleFollowUp={crm.toggleFollowUp} onQuickLog={() => { setOpenId(null); setMode('quicklog'); }} />;
   } else if (tab === 'settings') {
     screen = <SettingsScreen status={crm.status} lastSync={crm.lastSync} message={crm.message} contacts={crm.contacts} data={crm.data}
-      signIn={() => void crm.signIn()} signOut={crm.signOut} restoreItem={crm.restoreItem} prefs={prefs} setPrefs={setPrefsState} />;
+      signIn={() => void crm.signIn()} signOut={crm.signOut} restoreItem={crm.restoreItem} prefs={prefs} setPrefs={setPrefsState} labels={crm.labels.map((l) => l.name).sort((a, b) => a.localeCompare(b, 'he'))} />;
   } else if (mode === 'add') {
     screen = <QuickAdd existing={crm.contacts} onSave={crm.createContact} onDone={(c) => { if (c) setOpenId(c.resourceName); setMode('view'); }} />;
   } else if (current && mode === 'prep') {
@@ -72,7 +74,7 @@ export function App() {
       onEdit={() => setMode('edit')} onBack={closeCard} onQuickLog={() => setMode('quicklog')} onPrep={() => setMode('prep')}
       onDelete={() => { void crm.deleteContact(current.resourceName).then(closeCard).catch(() => {}); }} />;
   } else {
-    screen = <ContactsScreen contacts={crm.contacts} data={crm.data} onOpen={open} onAdd={() => setMode('add')} onQuickLog={() => setMode('quicklog')} />;
+    screen = <ContactsScreen contacts={visible} hiddenLabels={prefs.hiddenLabels} data={crm.data} onOpen={open} onAdd={() => setMode('add')} onQuickLog={() => setMode('quicklog')} />;
   }
 
   return (

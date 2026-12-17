@@ -7,13 +7,13 @@ import { Avatar } from './Avatar';
 
 const val = (e: Event) => (e.target as HTMLInputElement).value;
 
-export function ContactsScreen({ contacts, data, onOpen, onAdd, onQuickLog }: {
-  contacts: Contact[]; data: CrmData; onOpen: (c: Contact) => void; onAdd: () => void; onQuickLog?: () => void;
+export function ContactsScreen({ contacts, data, onOpen, onAdd, onQuickLog, hiddenLabels = [] }: {
+  contacts: Contact[]; data: CrmData; onOpen: (c: Contact) => void; onAdd: () => void; onQuickLog?: () => void; hiddenLabels?: string[];
 }) {
   const [query, setQuery] = useState('');
   const [label, setLabel] = useState('');
   const [sort, setSort] = useState<'name' | 'last'>('name');
-  const labels = useMemo(() => [...new Set(contacts.flatMap((c) => c.labels))].sort(), [contacts]);
+  const labels = useMemo(() => [...new Set(contacts.flatMap((c) => c.labels))].filter((l) => !hiddenLabels.includes(l)).sort(), [contacts, hiddenLabels]);
 
   const rows = useMemo(() => {
     let list = searchContacts(contacts, data, query);
@@ -51,6 +51,7 @@ export function ContactsScreen({ contacts, data, onOpen, onAdd, onQuickLog }: {
           </select>
         </label>
       </div>
+      {contacts.length === 0 && <p class="muted">אין אנשי קשר להצגה. אפשר לשנות את הסינון בהגדרות</p>}
       <p class="muted">{rows.length} אנשי קשר</p>
       <ul class="list">
         {rows.map(({ c, last }) => (

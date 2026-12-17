@@ -1,8 +1,8 @@
 export type Theme = 'system' | 'light' | 'dark';
-export interface Prefs { theme: Theme; fontStep: number }
+export interface Prefs { theme: Theme; fontStep: number; hiddenLabels: string[]; hideUnlabeled: boolean }
 
 export const FONT_SCALES = [0.875, 1, 1.125, 1.25, 1.5];
-export const DEFAULT_PREFS: Prefs = { theme: 'system', fontStep: 1 };
+export const DEFAULT_PREFS: Prefs = { theme: 'system', fontStep: 1, hiddenLabels: [], hideUnlabeled: false };
 const KEY = 'crm.prefs';
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -11,9 +11,10 @@ export function loadPrefs(store: Store = localStorage): Prefs {
     const raw = JSON.parse(store.getItem(KEY) ?? '{}');
     const theme: Theme = raw.theme === 'light' || raw.theme === 'dark' ? raw.theme : 'system';
     const step = Number.isFinite(raw.fontStep) ? Math.round(raw.fontStep) : DEFAULT_PREFS.fontStep;
-    return { theme, fontStep: Math.min(FONT_SCALES.length - 1, Math.max(0, step)) };
+    const hiddenLabels: string[] = Array.isArray(raw.hiddenLabels) ? raw.hiddenLabels.filter((x: unknown) => typeof x === 'string') : [];
+    return { theme, fontStep: Math.min(FONT_SCALES.length - 1, Math.max(0, step)), hiddenLabels, hideUnlabeled: raw.hideUnlabeled === true };
   } catch {
-    return { ...DEFAULT_PREFS };
+    return { ...DEFAULT_PREFS, hiddenLabels: [] };
   }
 }
 
