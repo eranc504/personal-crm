@@ -70,3 +70,23 @@ test('clearing the meeting date does not break saving (falls back to now)', () =
   expect(a.addMeeting).toHaveBeenCalledTimes(1);
   expect(Number.isNaN(new Date(a.addMeeting.mock.calls[0][0].at).getTime())).toBe(false);
 });
+
+test('birthday shows on the card; greeting link only when it is within a week', () => {
+  const t = new Date(); t.setDate(t.getDate() + 1);
+  const soon: Contact = { ...c, birthday: { month: t.getMonth() + 1, day: t.getDate(), year: 1980 } };
+  const { unmount } = render(<ContactCard contact={soon} data={crm()} {...actions()} />);
+  expect(screen.getByText(/יום הולדת/)).toBeTruthy();
+  const link = screen.getByRole('link', { name: 'ברכה בוואטסאפ' });
+  expect(link.getAttribute('href')!.startsWith('https://wa.me/972501234567?text=')).toBe(true);
+  unmount();
+  const far = new Date(); far.setDate(far.getDate() + 120);
+  render(<ContactCard contact={{ ...c, birthday: { month: far.getMonth() + 1, day: far.getDate() } }} data={crm()} {...actions()} />);
+  expect(screen.getByText(/יום הולדת/)).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'ברכה בוואטסאפ' })).toBeNull();
+});
+test('prep button calls onPrep', () => {
+  const a = { ...actions(), onPrep: vi.fn() };
+  render(<ContactCard contact={c} data={crm()} {...a} />);
+  fireEvent.click(screen.getByRole('button', { name: 'הכנה לפגישה' }));
+  expect(a.onPrep).toHaveBeenCalledTimes(1);
+});

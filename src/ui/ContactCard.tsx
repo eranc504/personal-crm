@@ -4,6 +4,7 @@ import { toWhatsappNumber } from '../logic/phone';
 import { CATEGORY_LABELS, KIND_LABELS, fmtDate } from './labels';
 import { DeleteContact } from './DeleteContact';
 import { Avatar } from './Avatar';
+import { birthdayGreeting, birthdayInfo, birthdayText } from '../logic/birthday';
 
 export interface CardActions {
   addMeeting: (m: Omit<Meeting, 'id' | 'updatedAt'>) => void;
@@ -16,6 +17,7 @@ export interface CardActions {
   onDelete: () => void;
   onBack: () => void;
   onQuickLog?: () => void;
+  onPrep?: () => void;
 }
 
 const nowLocal = () => {
@@ -67,6 +69,7 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
   const points: PersonalPoint[] = data.points.filter((p) => p.contactId === id && !p.deletedAt);
   const everyDays = data.settings.find((s) => s.contactId === id)?.everyDays;
   const sub = [contact.company, contact.title].filter(Boolean).join(', ');
+  const bday = contact.birthday ? birthdayInfo(contact.birthday, new Date()) : null;
 
   return (
     <div class="contact-card">
@@ -83,8 +86,17 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
         {contact.phones[0] && <a role="link" href={`https://wa.me/${toWhatsappNumber(contact.phones[0])}`}>וואטסאפ</a>}
         {contact.emails[0] && <a role="link" href={`mailto:${contact.emails[0]}`}>מייל</a>}
         <button onClick={a.onEdit}>עריכה</button>
+        {a.onPrep && <button onClick={a.onPrep}>הכנה לפגישה</button>}
         {a.onQuickLog && <button onClick={a.onQuickLog}>תיעוד מהיר</button>}
       </div>
+      {bday && (
+        <p class="birthday">
+          <span>{birthdayText(bday)}</span>
+          {bday.inDays <= 7 && contact.phones[0] && (
+            <a role="link" href={`https://wa.me/${toWhatsappNumber(contact.phones[0])}?text=${encodeURIComponent(birthdayGreeting(contact.name))}`}>ברכה בוואטסאפ</a>
+          )}
+        </p>
+      )}
       {contact.labels.length > 0 && <p class="tags">{contact.labels.map((l) => <span key={l}>{l}</span>)}</p>}
 
       <section>

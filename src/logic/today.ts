@@ -4,6 +4,10 @@ const DAY = 86400000;
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayNum = (y: number, m: number, d: number) => Date.UTC(y, m, d) / DAY;
 
+export function calendarDaysSince(date: Date, now: Date): number {
+  return dayNum(now.getFullYear(), now.getMonth(), now.getDate()) - dayNum(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
 export function lastContactAt(contactId: string, data: CrmData): Date | null {
   let best: Date | null = null;
   for (const m of data.meetings) {
@@ -14,7 +18,7 @@ export function lastContactAt(contactId: string, data: CrmData): Date | null {
   return best;
 }
 
-function daysUntilBirthday(b: { month: number; day: number }, now: Date): number {
+export function daysUntilBirthday(b: { month: number; day: number }, now: Date): number {
   const today = dayNum(now.getFullYear(), now.getMonth(), now.getDate());
   for (const year of [now.getFullYear(), now.getFullYear() + 1]) {
     let day = b.day;
@@ -41,9 +45,7 @@ export function computeToday(contacts: Contact[], data: CrmData, now: Date): {
     if (!s?.everyDays) continue;
     const last = lastContactAt(contact.resourceName, data);
     if (!last) { overdueContacts.push({ contact, daysSince: null }); continue; }
-    const daysSince =
-      dayNum(now.getFullYear(), now.getMonth(), now.getDate()) -
-      dayNum(last.getFullYear(), last.getMonth(), last.getDate());
+    const daysSince = calendarDaysSince(last, now);
     if (daysSince >= s.everyDays) overdueContacts.push({ contact, daysSince });
   }
 

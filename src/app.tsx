@@ -10,6 +10,7 @@ import { SettingsScreen } from './ui/SettingsScreen';
 import { applyPrefs, loadPrefs, savePrefs, type Prefs } from './ui/prefs';
 import { TabIcon } from './ui/TabIcon';
 import { QuickLog } from './ui/QuickLog';
+import { PreMeeting } from './ui/PreMeeting';
 import { readLaunchAction } from './launchAction';
 
 type Tab = 'today' | 'contacts' | 'settings';
@@ -27,7 +28,7 @@ export function App() {
   useEffect(() => { applyPrefs(prefs); savePrefs(prefs); }, [prefs]);
   const [tab, setTab] = useState<Tab>('today');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [mode, setMode] = useState<'view' | 'edit' | 'add' | 'quicklog'>('view');
+  const [mode, setMode] = useState<'view' | 'edit' | 'add' | 'quicklog' | 'prep'>('view');
   useEffect(() => {
     const action = readLaunchAction(location.search);
     if (!action) return;
@@ -59,6 +60,8 @@ export function App() {
       signIn={() => void crm.signIn()} signOut={crm.signOut} restoreItem={crm.restoreItem} prefs={prefs} setPrefs={setPrefsState} />;
   } else if (mode === 'add') {
     screen = <QuickAdd existing={crm.contacts} onSave={crm.createContact} onDone={(c) => { if (c) setOpenId(c.resourceName); setMode('view'); }} />;
+  } else if (current && mode === 'prep') {
+    screen = <PreMeeting contact={current} data={crm.data} onBack={() => setMode('view')} onToggle={crm.toggleFollowUp} onQuickLog={() => setMode('quicklog')} />;
   } else if (current && mode === 'edit') {
     screen = <ContactForm contact={current} allLabels={crm.labels.map((l) => l.name)}
       onSave={async (u) => { await crm.saveContact(u, current); setMode('view'); }} onCancel={() => setMode('view')} />;
@@ -66,7 +69,7 @@ export function App() {
     screen = <ContactCard contact={current} data={crm.data}
       addMeeting={crm.addMeeting} addFollowUp={crm.addFollowUp} toggleFollowUp={crm.toggleFollowUp}
       addPoint={crm.addPoint} removeItem={crm.removeItem} setEveryDays={crm.setEveryDays}
-      onEdit={() => setMode('edit')} onBack={closeCard} onQuickLog={() => setMode('quicklog')}
+      onEdit={() => setMode('edit')} onBack={closeCard} onQuickLog={() => setMode('quicklog')} onPrep={() => setMode('prep')}
       onDelete={() => { void crm.deleteContact(current.resourceName).then(closeCard).catch(() => {}); }} />;
   } else {
     screen = <ContactsScreen contacts={crm.contacts} data={crm.data} onOpen={open} onAdd={() => setMode('add')} onQuickLog={() => setMode('quicklog')} />;
