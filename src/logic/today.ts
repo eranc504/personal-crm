@@ -32,12 +32,15 @@ export function daysUntilBirthday(b: { month: number; day: number }, now: Date):
 
 export function computeToday(contacts: Contact[], data: CrmData, now: Date): {
   dueFollowUps: FollowUp[];
+  undatedFollowUps: FollowUp[];
   overdueContacts: { contact: Contact; daysSince: number | null }[];
   birthdays: { contact: Contact; inDays: number }[];
 } {
   const ids = new Set(contacts.map((c) => c.resourceName));
   const today = ymd(now);
-  const dueFollowUps = data.followUps.filter((f) => !f.deletedAt && !f.done && f.due && f.due <= today && ids.has(f.contactId));
+  const open = data.followUps.filter((f) => !f.deletedAt && !f.done && ids.has(f.contactId));
+  const dueFollowUps = open.filter((f) => f.due && f.due <= today);
+  const undatedFollowUps = open.filter((f) => !f.due);
 
   const overdueContacts: { contact: Contact; daysSince: number | null }[] = [];
   for (const contact of contacts) {
@@ -55,5 +58,5 @@ export function computeToday(contacts: Contact[], data: CrmData, now: Date): {
     .filter((x) => x.inDays <= 7)
     .sort((a, b) => a.inDays - b.inDays);
 
-  return { dueFollowUps, overdueContacts, birthdays };
+  return { dueFollowUps, undatedFollowUps, overdueContacts, birthdays };
 }

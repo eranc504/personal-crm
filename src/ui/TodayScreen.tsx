@@ -1,4 +1,4 @@
-import type { Contact, CrmData } from '../types';
+import type { Contact, CrmData, FollowUp } from '../types';
 import { computeToday } from '../logic/today';
 
 export function TodayScreen({ contacts, data, now = new Date(), onOpen, toggleFollowUp, onQuickLog }: {
@@ -6,26 +6,27 @@ export function TodayScreen({ contacts, data, now = new Date(), onOpen, toggleFo
 }) {
   const t = computeToday(contacts, data, now);
   const byId = new Map(contacts.map((c) => [c.resourceName, c]));
-  const empty = !t.dueFollowUps.length && !t.overdueContacts.length && !t.birthdays.length;
+  const empty = !t.dueFollowUps.length && !t.undatedFollowUps.length && !t.overdueContacts.length && !t.birthdays.length;
+  const tasks = (title: string, items: FollowUp[]) => items.length > 0 && (
+    <section>
+      <h2>{title}</h2>
+      <ul>{items.map((f) => {
+        const c = byId.get(f.contactId)!;
+        return (
+          <li key={f.id}>
+            <label><input type="checkbox" checked={f.done} onChange={() => toggleFollowUp(f.id)} />{f.text}</label>
+            <button class="link" onClick={() => onOpen(c)}>{c.name}</button>
+          </li>
+        );
+      })}</ul>
+    </section>
+  );
   return (
     <div>
       <h1>היום</h1>
       {onQuickLog && <button class="primary wide" onClick={onQuickLog}>תיעוד מהיר</button>}
       {empty && <p class="muted">אין משהו דחוף היום</p>}
-      {t.dueFollowUps.length > 0 && (
-        <section>
-          <h2>משימות</h2>
-          <ul>{t.dueFollowUps.map((f) => {
-            const c = byId.get(f.contactId)!;
-            return (
-              <li key={f.id}>
-                <label><input type="checkbox" checked={f.done} onChange={() => toggleFollowUp(f.id)} />{f.text}</label>
-                <button class="link" onClick={() => onOpen(c)}>{c.name}</button>
-              </li>
-            );
-          })}</ul>
-        </section>
-      )}
+      {tasks('משימות', t.dueFollowUps)}
       {t.overdueContacts.length > 0 && (
         <section>
           <h2>כדאי ליצור קשר</h2>
@@ -48,6 +49,7 @@ export function TodayScreen({ contacts, data, now = new Date(), onOpen, toggleFo
           ))}</ul>
         </section>
       )}
+      {tasks('משימות ללא תאריך', t.undatedFollowUps)}
     </div>
   );
 }

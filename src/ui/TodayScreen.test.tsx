@@ -37,3 +37,16 @@ test('quick log button appears on Today when provided', () => {
   fireEvent.click(screen.getByRole('button', { name: 'תיעוד מהיר' }));
   expect(onQuickLog).toHaveBeenCalledTimes(1);
 });
+
+test('undated tasks get their own section, can be ticked and open the contact', () => {
+  const toggle = vi.fn(); const open = vi.fn();
+  const data = crm({ followUps: [{ id: 'u', contactId: 'people/1', text: 'לבדוק הצעה', done: false, updatedAt: 'x' }] });
+  render(<TodayScreen contacts={contacts.slice(0, 1)} data={data} now={now} onOpen={open} toggleFollowUp={toggle} />);
+  expect(screen.getByRole('heading', { name: 'משימות ללא תאריך' })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'משימות' })).toBeNull();
+  expect(screen.queryByText('אין משהו דחוף היום')).toBeNull();
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(toggle).toHaveBeenCalledWith('u');
+  fireEvent.click(screen.getByText('דנה'));
+  expect(open).toHaveBeenCalledWith(contacts[0]);
+});

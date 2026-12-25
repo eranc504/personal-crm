@@ -37,3 +37,10 @@ test('lastContactAt ignores deleted meetings', () => {
   expect(lastContactAt('people/1', data)!.toISOString()).toBe(daysAgo(10));
   expect(lastContactAt('people/9', data)).toBeNull();
 });
+test('undated follow-ups: open, not deleted, contact exists; kept apart from due ones', () => {
+  const data = crm({ followUps: [fu('a', '1', undefined), fu('blank', '1', ''), fu('dated', '1', '2026-06-01'), fu('future', '1', '2026-07-01'),
+    fu('done', '1', undefined, { done: true }), fu('del', '1', undefined, { deletedAt: 'x' }), fu('gone', 'gone', undefined)] });
+  const r = computeToday([contact('1')], data, now);
+  expect(r.undatedFollowUps.map((x) => x.id)).toEqual(['a', 'blank']);
+  expect(r.dueFollowUps.map((x) => x.id)).toEqual(['dated']);
+});
