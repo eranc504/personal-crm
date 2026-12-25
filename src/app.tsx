@@ -22,6 +22,16 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'settings', label: 'הגדרות' },
 ];
 
+/** Where the user was, so renewing the Google connection returns to the same place. */
+const NAV = 'crm.nav';
+function loadNav(): { tab: Tab; openId: string | null } {
+  try {
+    const n = JSON.parse(sessionStorage.getItem(NAV) ?? 'null');
+    if (TABS.some((t) => t.id === n?.tab)) return { tab: n.tab, openId: n.openId ?? null };
+  } catch { /* start at Today */ }
+  return { tab: 'today', openId: null };
+}
+
 export function App() {
   document.documentElement.dir = 'rtl';
   document.documentElement.lang = 'he';
@@ -30,8 +40,9 @@ export function App() {
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   useEffect(() => { applyPrefs(prefs); savePrefs(prefs); }, [prefs]);
   const visible = useMemo(() => filterVisible(crm.contacts, prefs), [crm.contacts, prefs]);
-  const [tab, setTab] = useState<Tab>('today');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>(() => loadNav().tab);
+  const [openId, setOpenId] = useState<string | null>(() => loadNav().openId);
+  useEffect(() => { sessionStorage.setItem(NAV, JSON.stringify({ tab, openId })); }, [tab, openId]);
   const [mode, setMode] = useState<'view' | 'edit' | 'add' | 'quicklog' | 'prep'>('view');
   useEffect(() => {
     const action = readLaunchAction(location.search);
