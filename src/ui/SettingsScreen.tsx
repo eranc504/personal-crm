@@ -10,7 +10,8 @@ const THEMES: { id: Theme; label: string }[] = [
   { id: 'system', label: 'לפי המכשיר' },
 ];
 
-export function SettingsScreen({ status, lastSync, message, contacts, data, signIn, signOut, restoreItem, prefs, setPrefs, labels }: {
+export function SettingsScreen({ status, lastSync, message, contacts, data, signIn, signOut, restoreItem, prefs, setPrefs, labels, calendar }: {
+  calendar?: { enabled: boolean; error: string; connect: () => void; disconnect: () => void };
   prefs: Prefs; setPrefs: (p: Prefs) => void; labels: string[];
   status: Status; lastSync: string | null; message: string; contacts: Contact[]; data: CrmData;
   signIn: () => void; signOut: () => void; restoreItem: (kind: 'meeting' | 'followUp' | 'point', id: string) => void;
@@ -87,6 +88,16 @@ export function SettingsScreen({ status, lastSync, message, contacts, data, sign
         {lastSync && <p class="muted">סנכרון אחרון: {new Date(lastSync).toLocaleString('he-IL')}</p>}
         {message && <p class="warn">{message}</p>}
       </section>
+      {calendar && status !== 'signedOut' && (
+        <section>
+          <h2>יומן Google</h2>
+          <p class="muted">פגישות היום יוצגו במסך "היום". קריאה בלבד: האפליקציה לא משנה את היומן ולא שומרת את הפגישות.</p>
+          {calendar.enabled
+            ? <button onClick={calendar.disconnect}>ניתוק היומן</button>
+            : <button class="primary" onClick={calendar.connect}>חיבור יומן Google</button>}
+          {calendar.error && <p class="warn">{calendar.error}</p>}
+        </section>
+      )}
       <section>
         <h2>גיבוי</h2>
         <button onClick={() => void download()}>ייצוא לאקסל</button>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { filterVisible } from './logic/visibility';
 import type { Contact } from './types';
 import { useCrm } from './store/useCrm';
+import { useCalendar } from './store/useCalendar';
 import { TodayScreen } from './ui/TodayScreen';
 import { ContactsScreen } from './ui/ContactsScreen';
 import { ContactCard } from './ui/ContactCard';
@@ -25,6 +26,7 @@ export function App() {
   document.documentElement.dir = 'rtl';
   document.documentElement.lang = 'he';
   const crm = useCrm();
+  const calendar = useCalendar(crm.status === 'ready');
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   useEffect(() => { applyPrefs(prefs); savePrefs(prefs); }, [prefs]);
   const visible = useMemo(() => filterVisible(crm.contacts, prefs), [crm.contacts, prefs]);
@@ -56,10 +58,11 @@ export function App() {
       </div>
     );
   } else if (tab === 'today') {
-    screen = <TodayScreen contacts={visible} data={crm.data} onOpen={open} toggleFollowUp={crm.toggleFollowUp} onQuickLog={() => { setOpenId(null); setMode('quicklog'); }} />;
+    screen = <TodayScreen contacts={visible} data={crm.data} onOpen={open} toggleFollowUp={crm.toggleFollowUp} onQuickLog={() => { setOpenId(null); setMode('quicklog'); }}
+      calendar={calendar} onPrep={(c) => { setOpenId(c.resourceName); setTab('contacts'); setMode('prep'); }} />;
   } else if (tab === 'settings') {
     screen = <SettingsScreen status={crm.status} lastSync={crm.lastSync} message={crm.message} contacts={crm.contacts} data={crm.data}
-      signIn={() => void crm.signIn()} signOut={crm.signOut} restoreItem={crm.restoreItem} prefs={prefs} setPrefs={setPrefsState} labels={crm.labels.map((l) => l.name).sort((a, b) => a.localeCompare(b, 'he'))} />;
+      signIn={() => void crm.signIn()} signOut={() => { crm.signOut(); calendar.clear(); }} calendar={{ ...calendar, connect: () => void calendar.connect() }} restoreItem={crm.restoreItem} prefs={prefs} setPrefs={setPrefsState} labels={crm.labels.map((l) => l.name).sort((a, b) => a.localeCompare(b, 'he'))} />;
   } else if (mode === 'add') {
     screen = <QuickAdd existing={crm.contacts} onSave={crm.createContact} onDone={(c) => { if (c) setOpenId(c.resourceName); setMode('view'); }} />;
   } else if (current && mode === 'prep') {

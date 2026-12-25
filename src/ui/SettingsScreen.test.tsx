@@ -76,3 +76,14 @@ test('shows how many contacts are hidden', () => {
   render(<SettingsScreen {...p} />);
   expect(screen.getByText('מוסתרים כרגע: 1 מתוך 4')).toBeTruthy();
 });
+
+test('calendar can be connected and disconnected', () => {
+  const connect = vi.fn(); const disconnect = vi.fn();
+  const cal = { enabled: false, error: '', connect, disconnect };
+  const { rerender } = render(<SettingsScreen {...base()} calendar={cal} />);
+  fireEvent.click(screen.getByRole('button', { name: 'חיבור יומן Google' }));
+  expect(connect).toHaveBeenCalledTimes(1);
+  rerender(<SettingsScreen {...base()} calendar={{ ...cal, enabled: true }} />);
+  fireEvent.click(screen.getByRole('button', { name: 'ניתוק היומן' }));
+  expect(disconnect).toHaveBeenCalledTimes(1);
+});

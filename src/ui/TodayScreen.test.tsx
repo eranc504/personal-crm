@@ -50,3 +50,26 @@ test('undated tasks get their own section, can be ticked and open the contact', 
   fireEvent.click(screen.getByText('דנה'));
   expect(open).toHaveBeenCalledWith(contacts[0]);
 });
+
+const event = { id: 'e', title: 'סטטוס', start: '2026-06-15T10:00:00', end: '2026-06-15T11:00:00', allDay: false, location: 'משרד', emails: ['d@x.com'] };
+const calendar = { enabled: true, events: [event], error: '' };
+test('meetings show time and place, and a matched contact opens the briefing', () => {
+  const onPrep = vi.fn();
+  const c = contact('1', { name: 'דנה', emails: ['d@x.com'] });
+  const { container } = render(<TodayScreen contacts={[c]} data={crm()} now={now} onOpen={() => {}} toggleFollowUp={() => {}} calendar={calendar} onPrep={onPrep} />);
+  expect(screen.getByRole('heading', { name: 'פגישות היום' })).toBeTruthy();
+  expect(screen.getByText('סטטוס')).toBeTruthy();
+  expect(container.textContent).toContain('10:00-11:00 · משרד');
+  expect(screen.queryByText('אין משהו דחוף היום')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'הכנה לפגישה: דנה' }));
+  expect(onPrep).toHaveBeenCalledWith(c);
+});
+test('calendar: no match, empty day, error and not connected', () => {
+  const show = (calendar: any) => { const r = render(<TodayScreen contacts={[]} data={crm()} now={now} onOpen={() => {}} toggleFollowUp={() => {}} calendar={calendar} />); const t = r.container.textContent!; r.unmount(); return t; };
+  expect(show(calendar)).toContain('לא זוהה איש קשר');
+  expect(show({ enabled: true, events: [], error: '' })).toContain('אין פגישות ביומן היום');
+  const failed = show({ enabled: true, events: null, error: 'טעינת היומן נכשלה' });
+  expect(failed).toContain('טעינת היומן נכשלה');
+  expect(failed).not.toContain('אין פגישות');
+  expect(show({ enabled: false, events: null, error: '' })).not.toContain('פגישות היום');
+});

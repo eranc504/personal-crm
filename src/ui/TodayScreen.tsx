@@ -1,12 +1,17 @@
 import type { Contact, CrmData, FollowUp } from '../types';
 import { computeToday } from '../logic/today';
+import { matchEvent } from '../logic/matchEvent';
+import type { CalendarEvent } from '../google/calendar';
 
-export function TodayScreen({ contacts, data, now = new Date(), onOpen, toggleFollowUp, onQuickLog }: {
+const hm = (iso: string) => new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+
+export function TodayScreen({ contacts, data, now = new Date(), onOpen, toggleFollowUp, onQuickLog, calendar, onPrep }: {
   contacts: Contact[]; data: CrmData; now?: Date; onOpen: (c: Contact) => void; toggleFollowUp: (id: string) => void; onQuickLog?: () => void;
+  calendar?: { enabled: boolean; events: CalendarEvent[] | null; error: string }; onPrep?: (c: Contact) => void;
 }) {
   const t = computeToday(contacts, data, now);
   const byId = new Map(contacts.map((c) => [c.resourceName, c]));
-  const empty = !t.dueFollowUps.length && !t.undatedFollowUps.length && !t.overdueContacts.length && !t.birthdays.length;
+  const empty = !t.dueFollowUps.length && !t.undatedFollowUps.length && !t.overdueContacts.length && !t.birthdays.length && !(calendar?.enabled && (calendar.events?.length || calendar.error));
   const tasks = (title: string, items: FollowUp[]) => items.length > 0 && (
     <section>
       <h2>{title}</h2>
@@ -26,6 +31,27 @@ export function TodayScreen({ contacts, data, now = new Date(), onOpen, toggleFo
       <h1>היום</h1>
       {onQuickLog && <button class="primary wide" onClick={onQuickLog}>תיעוד מהיר</button>}
       {empty && <p class="muted">אין משהו דחוף היום</p>}
+      {calendar?.enabled && (
+        <section>
+          <h2>פגישות היום</h2>
+          {calendar.error && <p class="muted">{calendar.error}</p>}
+          {!calendar.error && !calendar.events && <p class="muted">טוען את היומן</p>}
+          {calendar.events?.length === 0 && <p class="muted">אין פגישות ביומן היום</p>}
+          {!!calendar.events?.length && (
+            <ul>{calendar.events.map((e) => {
+              const people = matchEvent(e, contacts);
+              return (
+                <li key={e.id}>
+                  <strong>{e.title}</strong>
+                  <p class="muted">{e.allDay ? 'כל היום' : <bdi dir="ltr">{`${hm(e.start)}-${hm(e.end)}`}</bdi>}{e.location ? ` · ${e.location}` : ''}</p>
+                  {people.map((c) => <button key={c.resourceName} class="link" onClick={() => onPrep?.(c)}>{`הכנה לפגישה: ${c.name}`}</button>)}
+                  {people.length === 0 && <p class="muted">לא זוהה איש קשר</p>}
+                </li>
+              );
+            })}</ul>
+          )}
+        </section>
+      )}
       {tasks('משימות', t.dueFollowUps)}
       {t.overdueContacts.length > 0 && (
         <section>
