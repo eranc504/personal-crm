@@ -5,7 +5,7 @@ import type { Contact } from '../types';
 
 const c: Contact = contact('1', { name: 'דנה כהן', company: 'אלפא', title: 'סמנכ"לית', phones: ['050-123 4567'], emails: ['d@x.com'] });
 const actions = () => ({
-  addMeeting: vi.fn(), addFollowUp: vi.fn(), toggleFollowUp: vi.fn(), addPoint: vi.fn(), removeItem: vi.fn(),
+  addMeeting: vi.fn(), addFollowUp: vi.fn(), toggleFollowUp: vi.fn(), addPoint: vi.fn(), removeItem: vi.fn(), updateItem: vi.fn(),
   setEveryDays: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onBack: vi.fn(),
 });
 

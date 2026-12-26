@@ -124,7 +124,11 @@ section li { padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
 section li:last-child { border-bottom: 0; }
 .timeline li { position: relative; padding: 0.7rem 0.9rem; margin: 0.5rem 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
 .timeline li:first-child { border-color: var(--accent); }
-.timeline li .x { position: absolute; top: 0.4rem; inset-inline-end: 0.3rem; }
+.timeline li > .row-buttons { position: absolute; top: 0.3rem; inset-inline-end: 0.3rem; }
+.row-buttons { display: inline-flex; flex: none; }
+.row-buttons .x { display: grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; padding: 0; }
+.entry { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.entry label { display: inline; }
 
 /* ---------- Settings controls ---------- */
 .field { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; flex-wrap: wrap; }

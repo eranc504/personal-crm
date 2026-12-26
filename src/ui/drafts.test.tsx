@@ -21,7 +21,7 @@ const quickLog = (c: Contact, extra = {}) => {
 };
 const card = (c: Contact = dana) => {
   const a = {
-    addMeeting: vi.fn(), addFollowUp: vi.fn(), toggleFollowUp: vi.fn(), addPoint: vi.fn(), removeItem: vi.fn(),
+    addMeeting: vi.fn(), addFollowUp: vi.fn(), toggleFollowUp: vi.fn(), addPoint: vi.fn(), removeItem: vi.fn(), updateItem: vi.fn(),
     setEveryDays: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onBack: vi.fn(),
   };
   render(<ContactCard contact={c} data={crm()} {...a} />);

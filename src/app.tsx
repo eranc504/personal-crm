@@ -89,7 +89,7 @@ export function App() {
   } else if (current) {
     screen = <ContactCard key={current.resourceName} contact={current} data={crm.data}
       addMeeting={crm.addMeeting} addFollowUp={crm.addFollowUp} toggleFollowUp={crm.toggleFollowUp}
-      addPoint={crm.addPoint} removeItem={crm.removeItem} setEveryDays={crm.setEveryDays}
+      addPoint={crm.addPoint} updateItem={crm.updateItem} removeItem={crm.removeItem} setEveryDays={crm.setEveryDays}
       onEdit={() => go({ ...nav, mode: 'edit' })} onBack={back} onQuickLog={() => go({ ...nav, mode: 'quicklog' })} onPrep={() => go({ ...nav, mode: 'prep' })}
       onDelete={() => { void crm.deleteContact(current.resourceName).then(() => ifStillHere(back)).catch(() => {}); }} />;
   } else {

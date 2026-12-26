@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import type { Contact, CrmData, FollowUp, Meeting, PersonalPoint, PointCategory } from '../types';
-import { emptyCrmData, mergeCrm, softDelete, upsertSetting } from '../logic/crmData';
+import type { Contact, CrmData, FollowUp, ItemPatch, Meeting, PersonalPoint, PointCategory } from '../types';
+import { emptyCrmData, mergeCrm, softDelete, updateItem as patchItem, upsertSetting } from '../logic/crmData';
 import { cacheGet, cacheSet } from './localCache';
 import { getAccessToken, hasSignedInBefore, invalidateToken, signOut as authSignOut } from '../google/auth';
 import { HttpError } from '../google/fetchJson';
@@ -178,6 +178,8 @@ export function useCrm() {
     mutate((d) => ({ ...d, followUps: d.followUps.map((f) => (f.id === id ? { ...f, done: !f.done, updatedAt: stamp() } : f)) }));
   const addPoint = (p: { contactId: string; category: PointCategory; text: string }) =>
     mutate((d) => ({ ...d, points: [...d.points, { ...p, id: uid(), updatedAt: stamp() }] }));
+  const updateItem = <K extends keyof ItemPatch>(kind: K, id: string, patch: ItemPatch[K]) =>
+    mutate((d) => patchItem(d, kind, id, patch, new Date()));
   const removeItem = (kind: 'meeting' | 'followUp' | 'point', id: string) =>
     mutate((d) => {
       const now = new Date();
@@ -196,7 +198,7 @@ export function useCrm() {
   return {
     contacts, data, labels, status, message, lastSync,
     signIn, signOut, refresh, createContact, saveContact, deleteContact,
-    addMeeting, addFollowUp, toggleFollowUp, addPoint, removeItem, restoreItem, setEveryDays,
+    addMeeting, addFollowUp, toggleFollowUp, addPoint, updateItem, removeItem, restoreItem, setEveryDays,
   };
 }
 

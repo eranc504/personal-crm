@@ -1,4 +1,4 @@
-import type { ContactSetting, CrmData } from '../types';
+import type { ContactSetting, CrmData, ItemPatch } from '../types';
 
 const DAY = 86400000;
 
@@ -39,6 +39,12 @@ export function purgeDeleted(data: CrmData, now: Date): CrmData {
     followUps: data.followUps.filter(keep),
     points: data.points.filter(keep),
   };
+}
+
+export function updateItem<K extends keyof ItemPatch>(data: CrmData, kind: K, id: string, patch: ItemPatch[K], now: Date): CrmData {
+  const list = ({ meeting: 'meetings', followUp: 'followUps', point: 'points' } as const)[kind];
+  const change = (x: { id: string }) => (x.id === id ? { ...x, ...patch, updatedAt: now.toISOString() } : x);
+  return { ...data, [list]: data[list].map(change) };
 }
 
 export function upsertSetting(data: CrmData, s: ContactSetting): CrmData {

@@ -55,6 +55,13 @@ export interface ContactSetting {
   updatedAt: string;
 }
 
+/** The fields the user can change in an existing item. */
+export interface ItemPatch {
+  meeting: Pick<Meeting, 'kind' | 'at' | 'place' | 'summary' | 'decisions'>;
+  followUp: Pick<FollowUp, 'text' | 'due'>;
+  point: Pick<PersonalPoint, 'text' | 'category'>;
+}
+
 export interface CrmData {
   version: 1;
   meetings: Meeting[];

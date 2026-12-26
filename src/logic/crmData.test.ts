@@ -1,4 +1,4 @@
-import { emptyCrmData, mergeCrm, softDelete, purgeDeleted, upsertSetting } from './crmData';
+import { emptyCrmData, mergeCrm, softDelete, purgeDeleted, updateItem, upsertSetting } from './crmData';
 import type { CrmData, Meeting } from '../types';
 
 const m = (id: string, updatedAt: string, extra: Partial<Meeting> = {}): Meeting => ({
@@ -43,4 +43,15 @@ test('settings merge by contactId, newest wins', () => {
   const r = mergeCrm(a, b);
   expect(r.settings).toHaveLength(1);
   expect(r.settings[0].everyDays).toBe(60);
+});
+
+test('updateItem changes only the chosen item and marks it as newer', () => {
+  const at = new Date('2026-06-15T09:00:00Z');
+  const f = (id: string) => ({ id, contactId: 'people/1', text: id, due: '2026-07-01', done: false, updatedAt: '2026-01-01T00:00:00Z' });
+  const data = { ...emptyCrmData(), followUps: [f('a'), f('b')] };
+  const next = updateItem(data, 'followUp', 'a', { text: 'חדש', due: undefined }, at);
+  expect(next.followUps[0]).toEqual({ ...f('a'), text: 'חדש', due: undefined, updatedAt: at.toISOString() });
+  expect(next.followUps[1]).toBe(data.followUps[1]);
+  // An older copy of the same task on another device must not win.
+  expect(mergeCrm(data, next).followUps.find((x) => x.id === 'a')!.text).toBe('חדש');
 });

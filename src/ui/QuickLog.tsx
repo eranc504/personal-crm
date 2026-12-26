@@ -4,6 +4,7 @@ import { searchContacts } from '../logic/search';
 import { lastContactAt } from '../logic/today';
 import { Avatar } from './Avatar';
 import { DraftNotice } from './DraftNotice';
+import { toLocalInput } from './ItemForms';
 import { KIND_LABELS } from './labels';
 import { useDraft } from './useDraft';
 
@@ -20,7 +21,6 @@ interface Props {
 }
 
 const val = (e: Event) => (e.target as HTMLInputElement).value;
-const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
 export function QuickLog({ contacts, data, preselected, onPick, addMeeting, addFollowUp, onDone, onCancel }: Props) {
   const [picked, setPicked] = useState<Contact | undefined>(preselected);
@@ -64,7 +64,7 @@ function LogForm({ contact, addMeeting, addFollowUp, onSaved, onBack }: Pick<Pro
   contact: Contact; onSaved: () => void; onBack: () => void;
 }) {
   const draft = useDraft(`quicklog:${contact.resourceName}`, {
-    kind: 'call' as Meeting['kind'], at: nowLocal(), summary: '', decisions: '', task: '', due: '',
+    kind: 'call' as Meeting['kind'], at: toLocalInput(new Date()), summary: '', decisions: '', task: '', due: '',
   });
   const { kind, at, summary, decisions, task, due } = draft.value;
   const [error, setError] = useState('');

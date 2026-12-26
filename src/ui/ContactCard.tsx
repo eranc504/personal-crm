@@ -1,10 +1,10 @@
 import { useState } from 'preact/hooks';
-import type { Contact, CrmData, FollowUp, Meeting, PersonalPoint, PointCategory } from '../types';
+import type { Contact, CrmData, FollowUp, ItemPatch, Meeting, PersonalPoint, PointCategory } from '../types';
 import { toWhatsappNumber } from '../logic/phone';
 import { CATEGORY_LABELS, KIND_LABELS, fmtDate } from './labels';
 import { DeleteContact } from './DeleteContact';
 import { Avatar } from './Avatar';
-import { DraftNotice } from './DraftNotice';
+import { MeetingForm, PointForm, TaskForm, editKey } from './ItemForms';
 import { hasDraft, useDraft } from './useDraft';
 import { birthdayGreeting, birthdayInfo, birthdayText } from '../logic/birthday';
 
@@ -13,6 +13,7 @@ export interface CardActions {
   addFollowUp: (f: { contactId: string; text: string; due?: string }) => void;
   toggleFollowUp: (id: string) => void;
   addPoint: (p: { contactId: string; category: PointCategory; text: string }) => void;
+  updateItem: <K extends keyof ItemPatch>(kind: K, id: string, patch: ItemPatch[K]) => void;
   removeItem: (kind: 'meeting' | 'followUp' | 'point', id: string) => void;
   setEveryDays: (contactId: string, days?: number) => void;
   onEdit: () => void;
@@ -22,38 +23,17 @@ export interface CardActions {
   onPrep?: () => void;
 }
 
-const nowLocal = () => {
-  const d = new Date();
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-  return d.toISOString().slice(0, 16);
-};
 const val = (e: Event) => (e.target as HTMLInputElement).value;
 
-function MeetingForm({ contactId, onSave, onCancel }: { contactId: string; onSave: CardActions['addMeeting']; onCancel: () => void }) {
-  const draft = useDraft(`meeting:${contactId}`, { kind: 'meeting' as Meeting['kind'], at: nowLocal(), place: '', summary: '', decisions: '' });
-  const { kind, at, place, summary, decisions } = draft.value;
+/** Edit and delete, at the end of a row. */
+function RowButtons({ edit, onEdit, onDelete }: { edit: string; onEdit: () => void; onDelete: () => void }) {
   return (
-    <form class="card" onSubmit={(e) => {
-      e.preventDefault();
-      const when = new Date(at);
-      draft.clear();
-      onSave({ contactId, kind, at: (Number.isNaN(when.getTime()) ? new Date() : when).toISOString(), place: place || undefined, summary, decisions: decisions || undefined });
-    }}>
-      <DraftNotice draft={draft} />
-      <label>סוג
-        <select value={kind} onChange={(e) => draft.set({ kind: val(e) as Meeting['kind'] })}>
-          {Object.entries(KIND_LABELS).map(([k, v]) => <option value={k} key={k}>{v}</option>)}
-        </select>
-      </label>
-      <label>תאריך<input type="datetime-local" value={at} onInput={(e) => draft.set({ at: val(e) })} /></label>
-      <label>מקום<input value={place} onInput={(e) => draft.set({ place: val(e) })} /></label>
-      <label>סיכום<textarea value={summary} onInput={(e) => draft.set({ summary: val(e) })} /></label>
-      <label>החלטות<textarea value={decisions} onInput={(e) => draft.set({ decisions: val(e) })} /></label>
-      <div class="row">
-        <button type="submit" class="primary">שמירת פגישה</button>
-        <button type="button" onClick={() => { draft.clear(); onCancel(); }}>ביטול</button>
-      </div>
-    </form>
+    <span class="row-buttons">
+      <button class="x" aria-label={edit} onClick={onEdit}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17l-1 3ZM14.5 7.5l3 3" /></svg>
+      </button>
+      <button class="x" aria-label="מחיקה" onClick={onDelete}>×</button>
+    </span>
   );
 }
 
@@ -68,6 +48,16 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
   const points: PersonalPoint[] = data.points.filter((p) => p.contactId === id && !p.deletedAt);
   const everyDays = data.settings.find((s) => s.contactId === id)?.everyDays;
   const sub = [contact.company, contact.title].filter(Boolean).join(', ');
+  // One item at a time. An unfinished edit opens again when returning to the card.
+  const [editing, setEditing] = useState<string | null>(() => [
+    ...meetings.map((m) => [editKey('meeting', m.id), m.updatedAt]),
+    ...tasks.map((f) => [editKey('followUp', f.id), f.updatedAt]),
+    ...points.map((p) => [editKey('point', p.id), p.updatedAt]),
+  ].find(([key, version]) => hasDraft(key, version))?.[0] ?? null);
+  const editor = <K extends keyof ItemPatch>(kind: K, itemId: string) => ({
+    onSave: (patch: ItemPatch[K]) => { a.updateItem(kind, itemId, patch); setEditing(null); },
+    onCancel: () => setEditing(null),
+  });
   const bday = contact.birthday ? birthdayInfo(contact.birthday, new Date()) : null;
 
   return (
@@ -106,7 +96,11 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
             <div key={cat}>
               <h3>{CATEGORY_LABELS[cat]}</h3>
               <ul>{items.map((p) => (
-                <li key={p.id}>{p.text} <button class="x" aria-label="מחיקה" onClick={() => a.removeItem('point', p.id)}>×</button></li>
+                <li key={p.id}>
+                  {editing === editKey('point', p.id) ? <PointForm point={p} {...editor('point', p.id)} /> : (
+                    <div class="entry"><span>{p.text}</span><RowButtons edit="עריכת נקודה" onEdit={() => setEditing(editKey('point', p.id))} onDelete={() => a.removeItem('point', p.id)} /></div>
+                  )}
+                </li>
               ))}</ul>
             </div>
           );
@@ -123,8 +117,15 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
       <section>
         <h2>משימות המשך</h2>
         <ul>{tasks.map((f) => (
-          <li key={f.id}><label><input type="checkbox" checked={f.done} onChange={() => a.toggleFollowUp(f.id)} />{f.text}</label>
-            {f.due && <span class="muted"> עד {fmtDate(f.due)}</span>}</li>
+          <li key={f.id}>
+            {editing === editKey('followUp', f.id) ? <TaskForm task={f} {...editor('followUp', f.id)} /> : (
+              <div class="entry">
+                <div><label><input type="checkbox" checked={f.done} onChange={() => a.toggleFollowUp(f.id)} />{f.text}</label>
+                  {f.due && <span class="muted"> עד {fmtDate(f.due)}</span>}</div>
+                <RowButtons edit="עריכת משימה" onEdit={() => setEditing(editKey('followUp', f.id))} onDelete={() => a.removeItem('followUp', f.id)} />
+              </div>
+            )}
+          </li>
         ))}</ul>
         <div class="row">
           <input aria-label="משימה חדשה" value={task.value.text} onInput={(e) => task.set({ text: val(e) })} />
@@ -136,16 +137,16 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
       <section>
         <h2>פגישות</h2>
         {showMeeting
-          ? <MeetingForm contactId={id} onSave={(m) => { a.addMeeting(m); setShowMeeting(false); }} onCancel={() => setShowMeeting(false)} />
+          ? <MeetingForm contactId={id} onSave={(m) => { a.addMeeting({ ...m, contactId: id }); setShowMeeting(false); }} onCancel={() => setShowMeeting(false)} />
           : <button class="primary" onClick={() => setShowMeeting(true)}>פגישה חדשה</button>}
         {meetings.length === 0 && <p class="muted">עוד אין פגישות</p>}
         <ul class="timeline">{meetings.map((m) => (
-          <li key={m.id}>
+          <li key={m.id}>{editing === editKey('meeting', m.id) ? <MeetingForm contactId={id} meeting={m} {...editor('meeting', m.id)} /> : <>
             <strong>{KIND_LABELS[m.kind]} {fmtDate(m.at)}</strong>{m.place && <span class="muted"> · {m.place}</span>}
             <p>{m.summary}</p>
             {m.decisions && <p class="muted">החלטות: {m.decisions}</p>}
-            <button class="x" aria-label="מחיקה" onClick={() => a.removeItem('meeting', m.id)}>×</button>
-          </li>
+            <RowButtons edit="עריכת פגישה" onEdit={() => setEditing(editKey('meeting', m.id))} onDelete={() => a.removeItem('meeting', m.id)} />
+          </>}</li>
         ))}</ul>
       </section>
 
