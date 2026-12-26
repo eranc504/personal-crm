@@ -1,3 +1,4 @@
+export {};
 vi.mock('../config', () => ({ GOOGLE_CLIENT_ID: 'cid', SCOPES: 'scope-a scope-b' }));
 
 function fakeGoogle(opts: { granted: boolean; autoReply: boolean }) {

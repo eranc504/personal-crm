@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { filterVisible } from './logic/visibility';
 import type { Contact } from './types';
 import { useCrm } from './store/useCrm';
+import { useCalendar } from './store/useCalendar';
 import { TodayScreen } from './ui/TodayScreen';
 import { ContactsScreen } from './ui/ContactsScreen';
 import { ContactCard } from './ui/ContactCard';
@@ -21,15 +22,27 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'settings', label: 'הגדרות' },
 ];
 
+/** Where the user was, so renewing the Google connection returns to the same place. */
+const NAV = 'crm.nav';
+function loadNav(): { tab: Tab; openId: string | null } {
+  try {
+    const n = JSON.parse(sessionStorage.getItem(NAV) ?? 'null');
+    if (TABS.some((t) => t.id === n?.tab)) return { tab: n.tab, openId: n.openId ?? null };
+  } catch { /* start at Today */ }
+  return { tab: 'today', openId: null };
+}
+
 export function App() {
   document.documentElement.dir = 'rtl';
   document.documentElement.lang = 'he';
   const crm = useCrm();
+  const calendar = useCalendar(crm.status === 'ready');
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   useEffect(() => { applyPrefs(prefs); savePrefs(prefs); }, [prefs]);
   const visible = useMemo(() => filterVisible(crm.contacts, prefs), [crm.contacts, prefs]);
-  const [tab, setTab] = useState<Tab>('today');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>(() => loadNav().tab);
+  const [openId, setOpenId] = useState<string | null>(() => loadNav().openId);
+  useEffect(() => { sessionStorage.setItem(NAV, JSON.stringify({ tab, openId })); }, [tab, openId]);
   const [mode, setMode] = useState<'view' | 'edit' | 'add' | 'quicklog' | 'prep'>('view');
   useEffect(() => {
     const action = readLaunchAction(location.search);
@@ -56,10 +69,11 @@ export function App() {
       </div>
     );
   } else if (tab === 'today') {
-    screen = <TodayScreen contacts={visible} data={crm.data} onOpen={open} toggleFollowUp={crm.toggleFollowUp} onQuickLog={() => { setOpenId(null); setMode('quicklog'); }} />;
+    screen = <TodayScreen contacts={visible} data={crm.data} onOpen={open} toggleFollowUp={crm.toggleFollowUp} onQuickLog={() => { setOpenId(null); setMode('quicklog'); }}
+      calendar={calendar} onPrep={(c) => { setOpenId(c.resourceName); setTab('contacts'); setMode('prep'); }} />;
   } else if (tab === 'settings') {
     screen = <SettingsScreen status={crm.status} lastSync={crm.lastSync} message={crm.message} contacts={crm.contacts} data={crm.data}
-      signIn={() => void crm.signIn()} signOut={crm.signOut} restoreItem={crm.restoreItem} prefs={prefs} setPrefs={setPrefsState} labels={crm.labels.map((l) => l.name).sort((a, b) => a.localeCompare(b, 'he'))} />;
+      signIn={() => void crm.signIn()} signOut={() => { crm.signOut(); calendar.clear(); }} calendar={{ ...calendar, connect: () => void calendar.connect() }} restoreItem={crm.restoreItem} prefs={prefs} setPrefs={setPrefsState} labels={crm.labels.map((l) => l.name).sort((a, b) => a.localeCompare(b, 'he'))} />;
   } else if (mode === 'add') {
     screen = <QuickAdd existing={crm.contacts} onSave={crm.createContact} onDone={(c) => { if (c) setOpenId(c.resourceName); setMode('view'); }} />;
   } else if (current && mode === 'prep') {
