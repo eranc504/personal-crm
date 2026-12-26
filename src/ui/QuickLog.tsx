@@ -9,6 +9,8 @@ interface Props {
   contacts: Contact[];
   data: CrmData;
   preselected?: Contact;
+  /** Lets the app show the form as its own screen. Without it, the choice stays inside this one. */
+  onPick?: (c: Contact) => void;
   addMeeting: (m: Omit<Meeting, 'id' | 'updatedAt'>) => void;
   addFollowUp: (f: { contactId: string; text: string; due?: string }) => void;
   onDone: (c?: Contact) => void;
@@ -18,7 +20,7 @@ interface Props {
 const val = (e: Event) => (e.target as HTMLInputElement).value;
 const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
-export function QuickLog({ contacts, data, preselected, addMeeting, addFollowUp, onDone, onCancel }: Props) {
+export function QuickLog({ contacts, data, preselected, onPick, addMeeting, addFollowUp, onDone, onCancel }: Props) {
   const [picked, setPicked] = useState<Contact | undefined>(preselected);
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<Meeting['kind']>('call');
@@ -48,7 +50,7 @@ export function QuickLog({ contacts, data, preselected, addMeeting, addFollowUp,
         <ul class="list">
           {list.map((c) => (
             <li key={c.resourceName}>
-              <button class="item" onClick={() => setPicked(c)}>
+              <button class="item" onClick={() => (onPick ?? setPicked)(c)}>
                 <Avatar name={c.name} />
                 <span class="meta"><strong>{c.name}</strong><span class="muted">{c.company ?? ''}</span></span>
               </button>

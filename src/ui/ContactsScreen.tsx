@@ -7,12 +7,18 @@ import { Avatar } from './Avatar';
 
 const val = (e: Event) => (e.target as HTMLInputElement).value;
 
-export function ContactsScreen({ contacts, data, onOpen, onAdd, onQuickLog, hiddenLabels = [] }: {
+export interface ListView { query: string; label: string; sort: 'name' | 'last' }
+export const ALL_CONTACTS: ListView = { query: '', label: '', sort: 'name' };
+
+/** `view` is kept by the app, so coming back from a card shows the same search. */
+export function ContactsScreen({ contacts, data, onOpen, onAdd, onQuickLog, hiddenLabels = [], ...p }: {
   contacts: Contact[]; data: CrmData; onOpen: (c: Contact) => void; onAdd: () => void; onQuickLog?: () => void; hiddenLabels?: string[];
+  view?: ListView; setView?: (v: ListView) => void;
 }) {
-  const [query, setQuery] = useState('');
-  const [label, setLabel] = useState('');
-  const [sort, setSort] = useState<'name' | 'last'>('name');
+  const [own, setOwn] = useState(ALL_CONTACTS);
+  const view = p.view ?? own;
+  const setView = p.setView ?? setOwn;
+  const { query, label, sort } = view;
   const labels = useMemo(() => [...new Set(contacts.flatMap((c) => c.labels))].filter((l) => !hiddenLabels.includes(l)).sort(), [contacts, hiddenLabels]);
 
   const rows = useMemo(() => {
@@ -33,19 +39,19 @@ export function ContactsScreen({ contacts, data, onOpen, onAdd, onQuickLog, hidd
   return (
     <div>
       <div class="row">
-        <input type="search" placeholder="חיפוש" value={query} onInput={(e) => setQuery(val(e))} />
+        <input type="search" placeholder="חיפוש" value={query} onInput={(e) => setView({ ...view, query: val(e) })} />
         <button class="primary" onClick={onAdd}>הוספה</button>
         {onQuickLog && <button onClick={onQuickLog}>תיעוד מהיר</button>}
       </div>
       <div class="row">
         <label>תגית
-          <select value={label} onChange={(e) => setLabel(val(e))}>
+          <select value={label} onChange={(e) => setView({ ...view, label: val(e) })}>
             <option value="">הכול</option>
             {labels.map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         </label>
         <label>מיון
-          <select value={sort} onChange={(e) => setSort(val(e) as 'name' | 'last')}>
+          <select value={sort} onChange={(e) => setView({ ...view, sort: val(e) as ListView['sort'] })}>
             <option value="name">שם</option>
             <option value="last">קשר אחרון</option>
           </select>
