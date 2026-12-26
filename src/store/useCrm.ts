@@ -9,6 +9,7 @@ import * as people from '../google/people';
 import type { NewContact } from '../google/people';
 import { syncCrm } from '../sync/syncCrm';
 import { clearQueue, flush, replacePending } from '../sync/queue';
+import { clearDrafts } from '../ui/useDraft';
 
 export type Status = 'loading' | 'signedOut' | 'needsAuth' | 'ready';
 
@@ -104,6 +105,7 @@ export function useCrm() {
 
   const signOut = useCallback(() => {
     authSignOut();
+    clearDrafts();
     void clearQueue();
     void cacheSet('contacts', [] as Contact[]);
     void cacheSet('lastSync', '');

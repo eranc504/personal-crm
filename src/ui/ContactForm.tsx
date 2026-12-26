@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Contact } from '../types';
+import { DraftNotice } from './DraftNotice';
+import { useDraft } from './useDraft';
 
 const val = (e: Event) => (e.target as HTMLInputElement).value;
 const split = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
@@ -7,16 +9,15 @@ const split = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 export function ContactForm({ contact, allLabels, onSave, onCancel }: {
   contact: Contact; allLabels: string[]; onSave: (c: Contact) => Promise<unknown>; onCancel: () => void;
 }) {
-  const [name, setName] = useState(contact.name);
-  const [phones, setPhones] = useState(contact.phones.join(', '));
-  const [emails, setEmails] = useState(contact.emails.join(', '));
-  const [company, setCompany] = useState(contact.company ?? '');
-  const [title, setTitle] = useState(contact.title ?? '');
-  const [note, setNote] = useState(contact.note ?? '');
-  const [bday, setBday] = useState(contact.birthday?.year
-    ? `${contact.birthday.year}-${String(contact.birthday.month).padStart(2, '0')}-${String(contact.birthday.day).padStart(2, '0')}` : '');
-  const [labels, setLabels] = useState<string[]>(contact.labels);
-  const [newLabel, setNewLabel] = useState('');
+  const draft = useDraft(`contact:${contact.resourceName}`, {
+    name: contact.name, phones: contact.phones.join(', '), emails: contact.emails.join(', '),
+    company: contact.company ?? '', title: contact.title ?? '', note: contact.note ?? '',
+    bday: contact.birthday?.year
+      ? `${contact.birthday.year}-${String(contact.birthday.month).padStart(2, '0')}-${String(contact.birthday.day).padStart(2, '0')}` : '',
+    labels: contact.labels, newLabel: '',
+  }, contact.etag);
+  const { name, phones, emails, company, title, note, bday, labels, newLabel } = draft.value;
+  const set = draft.set;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const options = [...new Set([...allLabels, ...labels])].sort();
@@ -34,32 +35,33 @@ export function ContactForm({ contact, allLabels, onSave, onCancel }: {
       labels: finalLabels,
     };
     setBusy(true);
-    try { await onSave(updated); } catch { setError('השמירה נכשלה, נסה שוב'); } finally { setBusy(false); }
+    try { await onSave(updated); draft.clear(); } catch { setError('השמירה נכשלה, נסה שוב'); } finally { setBusy(false); }
   }
 
   return (
     <form class="card" onSubmit={submit}>
       <h2>עריכת איש קשר</h2>
-      <label>שם<input value={name} onInput={(e) => setName(val(e))} /></label>
-      <label>טלפונים (מופרדים בפסיק)<input value={phones} onInput={(e) => setPhones(val(e))} /></label>
-      <label>מיילים (מופרדים בפסיק)<input value={emails} onInput={(e) => setEmails(val(e))} /></label>
-      <label>חברה<input value={company} onInput={(e) => setCompany(val(e))} /></label>
-      <label>תפקיד<input value={title} onInput={(e) => setTitle(val(e))} /></label>
-      <label>יום הולדת<input type="date" value={bday} onInput={(e) => setBday(val(e))} /></label>
-      <label>הערה<textarea value={note} onInput={(e) => setNote(val(e))} /></label>
+      <DraftNotice draft={draft} />
+      <label>שם<input value={name} onInput={(e) => set({ name: val(e) })} /></label>
+      <label>טלפונים (מופרדים בפסיק)<input value={phones} onInput={(e) => set({ phones: val(e) })} /></label>
+      <label>מיילים (מופרדים בפסיק)<input value={emails} onInput={(e) => set({ emails: val(e) })} /></label>
+      <label>חברה<input value={company} onInput={(e) => set({ company: val(e) })} /></label>
+      <label>תפקיד<input value={title} onInput={(e) => set({ title: val(e) })} /></label>
+      <label>יום הולדת<input type="date" value={bday} onInput={(e) => set({ bday: val(e) })} /></label>
+      <label>הערה<textarea value={note} onInput={(e) => set({ note: val(e) })} /></label>
       <fieldset>
         <legend>תגיות</legend>
         {options.map((l) => (
           <label key={l} class="chip">
-            <input type="checkbox" checked={labels.includes(l)} onChange={() => setLabels(labels.includes(l) ? labels.filter((x) => x !== l) : [...labels, l])} />{l}
+            <input type="checkbox" checked={labels.includes(l)} onChange={() => set({ labels: labels.includes(l) ? labels.filter((x) => x !== l) : [...labels, l] })} />{l}
           </label>
         ))}
-        <input placeholder="תגית חדשה" value={newLabel} onInput={(e) => setNewLabel(val(e))} />
+        <input placeholder="תגית חדשה" value={newLabel} onInput={(e) => set({ newLabel: val(e) })} />
       </fieldset>
       {error && <p class="error">{error}</p>}
       <div class="row">
         <button type="submit" class="primary" disabled={busy}>שמירה</button>
-        <button type="button" onClick={onCancel}>ביטול</button>
+        <button type="button" onClick={() => { draft.clear(); onCancel(); }}>ביטול</button>
       </div>
     </form>
   );

@@ -4,6 +4,8 @@ import { toWhatsappNumber } from '../logic/phone';
 import { CATEGORY_LABELS, KIND_LABELS, fmtDate } from './labels';
 import { DeleteContact } from './DeleteContact';
 import { Avatar } from './Avatar';
+import { DraftNotice } from './DraftNotice';
+import { hasDraft, useDraft } from './useDraft';
 import { birthdayGreeting, birthdayInfo, birthdayText } from '../logic/birthday';
 
 export interface CardActions {
@@ -28,29 +30,28 @@ const nowLocal = () => {
 const val = (e: Event) => (e.target as HTMLInputElement).value;
 
 function MeetingForm({ contactId, onSave, onCancel }: { contactId: string; onSave: CardActions['addMeeting']; onCancel: () => void }) {
-  const [kind, setKind] = useState<Meeting['kind']>('meeting');
-  const [at, setAt] = useState(nowLocal());
-  const [place, setPlace] = useState('');
-  const [summary, setSummary] = useState('');
-  const [decisions, setDecisions] = useState('');
+  const draft = useDraft(`meeting:${contactId}`, { kind: 'meeting' as Meeting['kind'], at: nowLocal(), place: '', summary: '', decisions: '' });
+  const { kind, at, place, summary, decisions } = draft.value;
   return (
     <form class="card" onSubmit={(e) => {
       e.preventDefault();
       const when = new Date(at);
+      draft.clear();
       onSave({ contactId, kind, at: (Number.isNaN(when.getTime()) ? new Date() : when).toISOString(), place: place || undefined, summary, decisions: decisions || undefined });
     }}>
+      <DraftNotice draft={draft} />
       <label>סוג
-        <select value={kind} onChange={(e) => setKind(val(e) as Meeting['kind'])}>
+        <select value={kind} onChange={(e) => draft.set({ kind: val(e) as Meeting['kind'] })}>
           {Object.entries(KIND_LABELS).map(([k, v]) => <option value={k} key={k}>{v}</option>)}
         </select>
       </label>
-      <label>תאריך<input type="datetime-local" value={at} onInput={(e) => setAt(val(e))} /></label>
-      <label>מקום<input value={place} onInput={(e) => setPlace(val(e))} /></label>
-      <label>סיכום<textarea value={summary} onInput={(e) => setSummary(val(e))} /></label>
-      <label>החלטות<textarea value={decisions} onInput={(e) => setDecisions(val(e))} /></label>
+      <label>תאריך<input type="datetime-local" value={at} onInput={(e) => draft.set({ at: val(e) })} /></label>
+      <label>מקום<input value={place} onInput={(e) => draft.set({ place: val(e) })} /></label>
+      <label>סיכום<textarea value={summary} onInput={(e) => draft.set({ summary: val(e) })} /></label>
+      <label>החלטות<textarea value={decisions} onInput={(e) => draft.set({ decisions: val(e) })} /></label>
       <div class="row">
         <button type="submit" class="primary">שמירת פגישה</button>
-        <button type="button" onClick={onCancel}>ביטול</button>
+        <button type="button" onClick={() => { draft.clear(); onCancel(); }}>ביטול</button>
       </div>
     </form>
   );
@@ -58,11 +59,9 @@ function MeetingForm({ contactId, onSave, onCancel }: { contactId: string; onSav
 
 export function ContactCard({ contact, data, ...a }: { contact: Contact; data: CrmData } & CardActions) {
   const id = contact.resourceName;
-  const [showMeeting, setShowMeeting] = useState(false);
-  const [pointText, setPointText] = useState('');
-  const [pointCat, setPointCat] = useState<PointCategory>('general');
-  const [taskText, setTaskText] = useState('');
-  const [taskDue, setTaskDue] = useState('');
+  const [showMeeting, setShowMeeting] = useState(() => hasDraft(`meeting:${id}`));
+  const point = useDraft(`point:${id}`, { category: 'general' as PointCategory, text: '' });
+  const task = useDraft(`task:${id}`, { text: '', due: '' });
 
   const meetings = data.meetings.filter((m) => m.contactId === id && !m.deletedAt).sort((x, y) => y.at.localeCompare(x.at));
   const tasks: FollowUp[] = data.followUps.filter((f) => f.contactId === id && !f.deletedAt && !f.done);
@@ -113,11 +112,11 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
           );
         })}
         <div class="row">
-          <select aria-label="קטגוריה" value={pointCat} onChange={(e) => setPointCat(val(e) as PointCategory)}>
+          <select aria-label="קטגוריה" value={point.value.category} onChange={(e) => point.set({ category: val(e) as PointCategory })}>
             {Object.entries(CATEGORY_LABELS).map(([k, v]) => <option value={k} key={k}>{v}</option>)}
           </select>
-          <input aria-label="נקודה אישית חדשה" value={pointText} onInput={(e) => setPointText(val(e))} />
-          <button onClick={() => { if (pointText.trim()) { a.addPoint({ contactId: id, category: pointCat, text: pointText.trim() }); setPointText(''); } }}>הוספת נקודה</button>
+          <input aria-label="נקודה אישית חדשה" value={point.value.text} onInput={(e) => point.set({ text: val(e) })} />
+          <button onClick={() => { const { category, text } = point.value; if (text.trim()) { a.addPoint({ contactId: id, category, text: text.trim() }); point.set({ text: '' }); } }}>הוספת נקודה</button>
         </div>
       </section>
 
@@ -128,9 +127,9 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
             {f.due && <span class="muted"> עד {fmtDate(f.due)}</span>}</li>
         ))}</ul>
         <div class="row">
-          <input aria-label="משימה חדשה" value={taskText} onInput={(e) => setTaskText(val(e))} />
-          <input aria-label="תאריך יעד" type="date" value={taskDue} onInput={(e) => setTaskDue(val(e))} />
-          <button onClick={() => { if (taskText.trim()) { a.addFollowUp({ contactId: id, text: taskText.trim(), due: taskDue || undefined }); setTaskText(''); setTaskDue(''); } }}>הוספת משימה</button>
+          <input aria-label="משימה חדשה" value={task.value.text} onInput={(e) => task.set({ text: val(e) })} />
+          <input aria-label="תאריך יעד" type="date" value={task.value.due} onInput={(e) => task.set({ due: val(e) })} />
+          <button onClick={() => { const { text, due } = task.value; if (text.trim()) { a.addFollowUp({ contactId: id, text: text.trim(), due: due || undefined }); task.clear(); } }}>הוספת משימה</button>
         </div>
       </section>
 

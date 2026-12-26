@@ -3,7 +3,9 @@ import type { Contact, CrmData, Meeting } from '../types';
 import { searchContacts } from '../logic/search';
 import { lastContactAt } from '../logic/today';
 import { Avatar } from './Avatar';
+import { DraftNotice } from './DraftNotice';
 import { KIND_LABELS } from './labels';
+import { useDraft } from './useDraft';
 
 interface Props {
   contacts: Contact[];
@@ -23,13 +25,6 @@ const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.g
 export function QuickLog({ contacts, data, preselected, onPick, addMeeting, addFollowUp, onDone, onCancel }: Props) {
   const [picked, setPicked] = useState<Contact | undefined>(preselected);
   const [query, setQuery] = useState('');
-  const [kind, setKind] = useState<Meeting['kind']>('call');
-  const [at, setAt] = useState(nowLocal());
-  const [summary, setSummary] = useState('');
-  const [decisions, setDecisions] = useState('');
-  const [task, setTask] = useState('');
-  const [due, setDue] = useState('');
-  const [error, setError] = useState('');
 
   const list = useMemo(() => {
     if (query.trim()) return searchContacts(contacts, data, query).slice(0, 20);
@@ -62,39 +57,53 @@ export function QuickLog({ contacts, data, preselected, onPick, addMeeting, addF
     );
   }
 
+  return <LogForm contact={picked} addMeeting={addMeeting} addFollowUp={addFollowUp} onSaved={() => onDone(picked)} onBack={preselected ? onCancel : () => setPicked(undefined)} />;
+}
+
+function LogForm({ contact, addMeeting, addFollowUp, onSaved, onBack }: Pick<Props, 'addMeeting' | 'addFollowUp'> & {
+  contact: Contact; onSaved: () => void; onBack: () => void;
+}) {
+  const draft = useDraft(`quicklog:${contact.resourceName}`, {
+    kind: 'call' as Meeting['kind'], at: nowLocal(), summary: '', decisions: '', task: '', due: '',
+  });
+  const { kind, at, summary, decisions, task, due } = draft.value;
+  const [error, setError] = useState('');
+
   function save(e: Event) {
     e.preventDefault();
     if (!summary.trim()) { setError('צריך סיכום'); return; }
     const when = new Date(at);
     addMeeting({
-      contactId: picked!.resourceName, kind, at: (Number.isNaN(when.getTime()) ? new Date() : when).toISOString(),
+      contactId: contact.resourceName, kind, at: (Number.isNaN(when.getTime()) ? new Date() : when).toISOString(),
       summary: summary.trim(), decisions: decisions.trim() || undefined,
     });
-    if (task.trim()) addFollowUp({ contactId: picked!.resourceName, text: task.trim(), due: due || undefined });
-    onDone(picked);
+    if (task.trim()) addFollowUp({ contactId: contact.resourceName, text: task.trim(), due: due || undefined });
+    draft.clear();
+    onSaved();
   }
 
   return (
     <form onSubmit={save}>
       <div class="hero">
-        <Avatar name={picked.name} large />
-        <h1>{picked.name}</h1>
+        <Avatar name={contact.name} large />
+        <h1>{contact.name}</h1>
       </div>
       <div class="card">
+        <DraftNotice draft={draft} />
         <div class="seg" role="radiogroup" aria-label="סוג">
           {(Object.keys(KIND_LABELS) as Meeting['kind'][]).map((k) => (
-            <button type="button" key={k} role="radio" aria-checked={kind === k} class={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{KIND_LABELS[k]}</button>
+            <button type="button" key={k} role="radio" aria-checked={kind === k} class={kind === k ? 'on' : ''} onClick={() => draft.set({ kind: k })}>{KIND_LABELS[k]}</button>
           ))}
         </div>
-        <label>סיכום<textarea autoFocus value={summary} onInput={(e) => setSummary(val(e))} /></label>
-        <label>החלטות<textarea value={decisions} onInput={(e) => setDecisions(val(e))} /></label>
-        <label>משימת המשך<input value={task} onInput={(e) => setTask(val(e))} /></label>
-        <label>תאריך יעד<input type="date" value={due} onInput={(e) => setDue(val(e))} /></label>
-        <label>מתי<input type="datetime-local" value={at} onInput={(e) => setAt(val(e))} /></label>
+        <label>סיכום<textarea autoFocus value={summary} onInput={(e) => draft.set({ summary: val(e) })} /></label>
+        <label>החלטות<textarea value={decisions} onInput={(e) => draft.set({ decisions: val(e) })} /></label>
+        <label>משימת המשך<input value={task} onInput={(e) => draft.set({ task: val(e) })} /></label>
+        <label>תאריך יעד<input type="date" value={due} onInput={(e) => draft.set({ due: val(e) })} /></label>
+        <label>מתי<input type="datetime-local" value={at} onInput={(e) => draft.set({ at: val(e) })} /></label>
         {error && <p class="error">{error}</p>}
         <div class="row">
           <button type="submit" class="primary">שמירה</button>
-          <button type="button" onClick={preselected ? onCancel : () => setPicked(undefined)}>חזרה</button>
+          <button type="button" onClick={onBack}>חזרה</button>
         </div>
       </div>
     </form>
