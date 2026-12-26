@@ -78,7 +78,7 @@ export function App() {
       calendar={calendar} onPrep={(c) => go({ ...cardOf(c), mode: 'prep' })} />;
   } else if (tab === 'settings') {
     screen = <SettingsScreen status={crm.status} lastSync={crm.lastSync} message={crm.message} contacts={crm.contacts} data={crm.data}
-      signIn={() => void crm.signIn()} signOut={() => { crm.signOut(); calendar.clear(); }} calendar={{ ...calendar, connect: () => void calendar.connect() }} restoreItem={crm.restoreItem} prefs={prefs} setPrefs={setPrefsState} labels={crm.labels.map((l) => l.name).sort((a, b) => a.localeCompare(b, 'he'))} />;
+      signIn={() => void crm.signIn()} signOut={() => { crm.signOut(); calendar.clear(); }} calendar={{ ...calendar, connect: () => void calendar.connect() }} restoreItem={crm.restoreItem} restoreBackup={crm.restoreBackup} prefs={prefs} setPrefs={setPrefsState} labels={crm.labels.map((l) => l.name).sort((a, b) => a.localeCompare(b, 'he'))} />;
   } else if (mode === 'add') {
     screen = <QuickAdd existing={crm.contacts} onSave={crm.createContact} onDone={(c) => ifStillHere(() => { if (c) finish(cardOf(c)); else back(); })} />;
   } else if (current && mode === 'prep') {

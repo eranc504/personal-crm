@@ -33,6 +33,7 @@ export function daysUntilBirthday(b: { month: number; day: number }, now: Date):
 export function computeToday(contacts: Contact[], data: CrmData, now: Date): {
   dueFollowUps: FollowUp[];
   undatedFollowUps: FollowUp[];
+  upcomingFollowUps: { followUp: FollowUp; inDays: number }[];
   overdueContacts: { contact: Contact; daysSince: number | null }[];
   birthdays: { contact: Contact; inDays: number }[];
 } {
@@ -41,6 +42,11 @@ export function computeToday(contacts: Contact[], data: CrmData, now: Date): {
   const open = data.followUps.filter((f) => !f.deletedAt && !f.done && ids.has(f.contactId));
   const dueFollowUps = open.filter((f) => f.due && f.due <= today);
   const undatedFollowUps = open.filter((f) => !f.due);
+  const upcomingFollowUps = open
+    .filter((f) => f.due && f.due > today)
+    .map((followUp) => ({ followUp, inDays: -calendarDaysSince(new Date(followUp.due + 'T00:00'), now) }))
+    .filter((x) => x.inDays <= 7)
+    .sort((a, b) => a.inDays - b.inDays);
 
   const overdueContacts: { contact: Contact; daysSince: number | null }[] = [];
   for (const contact of contacts) {
@@ -58,5 +64,5 @@ export function computeToday(contacts: Contact[], data: CrmData, now: Date): {
     .filter((x) => x.inDays <= 7)
     .sort((a, b) => a.inDays - b.inDays);
 
-  return { dueFollowUps, undatedFollowUps, overdueContacts, birthdays };
+  return { dueFollowUps, undatedFollowUps, upcomingFollowUps, overdueContacts, birthdays };
 }

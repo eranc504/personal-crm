@@ -44,3 +44,14 @@ test('undated follow-ups: open, not deleted, contact exists; kept apart from due
   expect(r.undatedFollowUps.map((x) => x.id)).toEqual(['a', 'blank']);
   expect(r.dueFollowUps.map((x) => x.id)).toEqual(['dated']);
 });
+test('upcoming follow-ups: the next 7 days, nearest first, apart from the due ones', () => {
+  const data = crm({ followUps: [fu('in7', '1', '2026-06-22'), fu('tomorrow', '1', '2026-06-16'), fu('today', '1', '2026-06-15'), fu('in8', '1', '2026-06-23'),
+    fu('done', '1', '2026-06-16', { done: true }), fu('deleted', '1', '2026-06-16', { deletedAt: 'x' }), fu('ghost', 'gone', '2026-06-16')] });
+  const r = computeToday([contact('1')], data, now);
+  expect(r.upcomingFollowUps.map((x) => [x.followUp.id, x.inDays])).toEqual([['tomorrow', 1], ['in7', 7]]);
+  expect(r.dueFollowUps.map((x) => x.id)).toEqual(['today']);
+});
+test('upcoming follow-ups across the end of a month', () => {
+  const data = crm({ followUps: [fu('a', '1', '2026-07-02')] });
+  expect(computeToday([contact('1')], data, new Date(2026, 5, 29, 23, 30)).upcomingFollowUps[0].inDays).toBe(3);
+});

@@ -73,3 +73,15 @@ test('calendar: no match, empty day, error and not connected', () => {
   expect(failed).not.toContain('אין פגישות');
   expect(show({ enabled: false, events: null, error: '' })).not.toContain('פגישות היום');
 });
+test('tasks for the coming week are listed with how soon they are, and nothing is urgent', () => {
+  const at = new Date(2026, 5, 15, 9);
+  const f = (id: string, due: string) => ({ id, contactId: 'people/1', text: id, due, done: false, updatedAt: 'x' });
+  const toggle = vi.fn();
+  render(<TodayScreen contacts={[contact('1', { name: 'דנה כהן' })]} now={at} onOpen={() => {}} toggleFollowUp={toggle}
+    data={crm({ followUps: [f('לבדוק חוזה', '2026-06-18'), f('לקבוע פגישה', '2026-06-16')] })} />);
+  const section = screen.getByRole('heading', { name: 'משימות לשבוע הקרוב' }).closest('section')!;
+  expect([...section.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['לקבוע פגישהמחרדנה כהן', 'לבדוק חוזהבעוד 3 ימיםדנה כהן']);
+  expect(screen.getByText('אין משהו דחוף היום')).toBeTruthy();
+  fireEvent.click(section.querySelector('input')!);
+  expect(toggle).toHaveBeenCalledWith('לקבוע פגישה');
+});

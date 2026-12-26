@@ -10,6 +10,7 @@ import type { NewContact } from '../google/people';
 import { syncCrm } from '../sync/syncCrm';
 import { clearQueue, flush, replacePending } from '../sync/queue';
 import { clearDrafts } from '../ui/useDraft';
+import { restoreFromBackup, type Backup } from '../logic/backup';
 
 export type Status = 'loading' | 'signedOut' | 'needsAuth' | 'ready';
 
@@ -192,13 +193,14 @@ export function useCrm() {
         xs.map((x) => { if (x.id !== id) return x; const { deletedAt: _x, ...rest } = x; return { ...rest, updatedAt: stamp() } as T; });
       return kind === 'meeting' ? { ...d, meetings: res(d.meetings) } : kind === 'followUp' ? { ...d, followUps: res(d.followUps) } : { ...d, points: res(d.points) };
     });
+  const restoreBackup = (b: Backup) => mutate((d) => restoreFromBackup(d, b, contacts, new Date()).data);
   const setEveryDays = (contactId: string, days?: number) =>
     mutate((d) => upsertSetting(d, { contactId, everyDays: days, updatedAt: stamp() }));
 
   return {
     contacts, data, labels, status, message, lastSync,
     signIn, signOut, refresh, createContact, saveContact, deleteContact,
-    addMeeting, addFollowUp, toggleFollowUp, addPoint, updateItem, removeItem, restoreItem, setEveryDays,
+    addMeeting, addFollowUp, toggleFollowUp, addPoint, updateItem, removeItem, restoreItem, restoreBackup, setEveryDays,
   };
 }
 

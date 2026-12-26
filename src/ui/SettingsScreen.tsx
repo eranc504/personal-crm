@@ -1,6 +1,7 @@
 import type { Contact, CrmData } from '../types';
 import type { Status } from '../store/useCrm';
-import { buildExportRows, exportToXlsx } from '../logic/exportXlsx';
+import type { Backup } from '../logic/backup';
+import { BackupSection } from './BackupSection';
 import { FONT_SCALES, type Prefs, type Theme } from './prefs';
 import { filterVisible } from '../logic/visibility';
 
@@ -10,7 +11,8 @@ const THEMES: { id: Theme; label: string }[] = [
   { id: 'system', label: 'לפי המכשיר' },
 ];
 
-export function SettingsScreen({ status, lastSync, message, contacts, data, signIn, signOut, restoreItem, prefs, setPrefs, labels, calendar }: {
+export function SettingsScreen({ status, lastSync, message, contacts, data, signIn, signOut, restoreItem, prefs, setPrefs, labels, calendar, restoreBackup }: {
+  restoreBackup?: (b: Backup) => void;
   calendar?: { enabled: boolean; error: string; connect: () => void; disconnect: () => void };
   prefs: Prefs; setPrefs: (p: Prefs) => void; labels: string[];
   status: Status; lastSync: string | null; message: string; contacts: Contact[]; data: CrmData;
@@ -28,15 +30,6 @@ export function SettingsScreen({ status, lastSync, message, contacts, data, sign
   const hiddenCount = contacts.length - filterVisible(contacts, prefs).length;
   const toggleLabel = (n: string) =>
     setPrefs({ ...prefs, hiddenLabels: prefs.hiddenLabels.includes(n) ? prefs.hiddenLabels.filter((x) => x !== n) : [...prefs.hiddenLabels, n] });
-
-  async function download() {
-    const blob = await exportToXlsx(buildExportRows(contacts, data));
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `crm-${new Date().toISOString().slice(0, 10)}.xlsx`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
 
   return (
     <div>
@@ -98,10 +91,7 @@ export function SettingsScreen({ status, lastSync, message, contacts, data, sign
           {calendar.error && <p class="warn">{calendar.error}</p>}
         </section>
       )}
-      <section>
-        <h2>גיבוי</h2>
-        <button onClick={() => void download()}>ייצוא לאקסל</button>
-      </section>
+      <BackupSection contacts={contacts} data={data} onRestore={status === 'signedOut' ? undefined : restoreBackup} />
       <section>
         <h2>נמחקו לאחרונה</h2>
         {deleted.length === 0 && <p class="muted">אין פריטים שנמחקו</p>}
