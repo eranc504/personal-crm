@@ -37,6 +37,7 @@
 /* ---------- Base ---------- */
 html { font-size: calc(100% * var(--font-scale, 1)); -webkit-text-size-adjust: 100%; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
   font-family: "Assistant", "Heebo", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -140,6 +141,7 @@ section li:last-child { border-bottom: 0; }
 .seg button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 .stepper { direction: ltr; }
 .row > input:not([type='search']):not([type='date']) { flex: 2 1 8rem; }
+.row > select { flex: 1 1 7rem; }
 button.wide { width: 100%; margin: 0 0 0.9rem; padding: 0.85rem; font-size: 1.05rem; }
 .big { font-size: 1.5rem; font-weight: 700; margin: 0.1rem 0 0.4rem; }
 .birthday { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; margin: 0 0 0.9rem; color: var(--muted); font-size: 0.95rem; }
