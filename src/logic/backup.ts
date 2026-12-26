@@ -2,7 +2,7 @@ import type { Contact, CrmData } from '../types';
 import { CATEGORY_LABELS, KIND_LABELS } from '../ui/labels';
 import { normalizePhone } from './phone';
 
-/** Enough to find the contact again if Google gives it a new id. */
+/** Enough to find the contact again if Google gives it a new id: the same name, with the same phone or email. */
 interface Person { id: string; name: string; phones: string[]; emails: string[] }
 export interface Backup { app: 'personal-crm'; format: 1; savedAt: string; data: CrmData; people: Person[] }
 
@@ -55,7 +55,8 @@ export function restoreFromBackup(current: CrmData, backup: Backup, contacts: Co
       const p = people.get(id);
       const phones = new Set((p?.phones ?? []).map(normalizePhone).filter(Boolean));
       const emails = new Set((p?.emails ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean));
-      const found = contacts.filter((c) => c.phones.some((x) => phones.has(normalizePhone(x))) || c.emails.some((x) => emails.has(x.trim().toLowerCase())));
+      const sameName = (c: Contact) => c.name.trim().toLowerCase() === p?.name.trim().toLowerCase();
+      const found = contacts.filter(sameName).filter((c) => c.phones.some((x) => phones.has(normalizePhone(x))) || c.emails.some((x) => emails.has(x.trim().toLowerCase())));
       ids.set(id, found.length === 1 ? found[0].resourceName : id);
     }
     return ids.get(id)!;

@@ -15,7 +15,7 @@ export function ContactForm({ contact, allLabels, onSave, onCancel }: {
     bday: contact.birthday?.year
       ? `${contact.birthday.year}-${String(contact.birthday.month).padStart(2, '0')}-${String(contact.birthday.day).padStart(2, '0')}` : '',
     labels: contact.labels, newLabel: '',
-  }, contact.etag);
+  }, { version: contact.etag });
   const { name, phones, emails, company, title, note, bday, labels, newLabel } = draft.value;
   const set = draft.set;
   const [busy, setBusy] = useState(false);

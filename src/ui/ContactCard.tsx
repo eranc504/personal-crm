@@ -40,8 +40,8 @@ function RowButtons({ edit, onEdit, onDelete }: { edit: string; onEdit: () => vo
 export function ContactCard({ contact, data, ...a }: { contact: Contact; data: CrmData } & CardActions) {
   const id = contact.resourceName;
   const [showMeeting, setShowMeeting] = useState(() => hasDraft(`meeting:${id}`));
-  const point = useDraft(`point:${id}`, { category: 'general' as PointCategory, text: '' });
-  const task = useDraft(`task:${id}`, { text: '', due: '' });
+  const point = useDraft(`point:${id}`, { category: 'general' as PointCategory, text: '' }, { text: ['text'] });
+  const task = useDraft(`task:${id}`, { text: '', due: '' }, { text: ['text'] });
 
   const meetings = data.meetings.filter((m) => m.contactId === id && !m.deletedAt).sort((x, y) => y.at.localeCompare(x.at));
   const tasks: FollowUp[] = data.followUps.filter((f) => f.contactId === id && !f.deletedAt && !f.done);
@@ -109,7 +109,7 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
           <select aria-label="קטגוריה" value={point.value.category} onChange={(e) => point.set({ category: val(e) as PointCategory })}>
             {Object.entries(CATEGORY_LABELS).map(([k, v]) => <option value={k} key={k}>{v}</option>)}
           </select>
-          <input aria-label="נקודה אישית חדשה" value={point.value.text} onInput={(e) => point.set({ text: val(e) })} />
+          <input data-kept aria-label="נקודה אישית חדשה" value={point.value.text} onInput={(e) => point.set({ text: val(e) })} />
           <button onClick={() => { const { category, text } = point.value; if (text.trim()) { a.addPoint({ contactId: id, category, text: text.trim() }); point.set({ text: '' }); } }}>הוספת נקודה</button>
         </div>
       </section>
@@ -128,8 +128,8 @@ export function ContactCard({ contact, data, ...a }: { contact: Contact; data: C
           </li>
         ))}</ul>
         <div class="row">
-          <input aria-label="משימה חדשה" value={task.value.text} onInput={(e) => task.set({ text: val(e) })} />
-          <input aria-label="תאריך יעד" type="date" value={task.value.due} onInput={(e) => task.set({ due: val(e) })} />
+          <input data-kept aria-label="משימה חדשה" value={task.value.text} onInput={(e) => task.set({ text: val(e) })} />
+          <input data-kept aria-label="תאריך יעד" type="date" value={task.value.due} onInput={(e) => task.set({ due: val(e) })} />
           <button onClick={() => { const { text, due } = task.value; if (text.trim()) { a.addFollowUp({ contactId: id, text: text.trim(), due: due || undefined }); task.clear(); } }}>הוספת משימה</button>
         </div>
       </section>

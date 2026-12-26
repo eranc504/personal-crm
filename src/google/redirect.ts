@@ -45,9 +45,9 @@ export function consumeRedirect(): Granted | null {
   return { token, expiresIn: Number(p.get('expires_in')) || 3600, scopes: (p.get('scope') ?? '').split(' ') };
 }
 
-/** Text typed and not yet saved would be lost by leaving the page. */
-const typing = () => [...document.querySelectorAll<HTMLInputElement>('input:not([type=checkbox]):not([type=radio]), textarea')]
-  .some((e) => e === document.activeElement || (e.type !== 'number' && e.value !== ''));
+/** Text typed and not yet saved would be lost by leaving the page. `data-kept` fields are stored on the device. */
+export const typing = () => [...document.querySelectorAll<HTMLInputElement>('input:not([type=checkbox]):not([type=radio]), textarea')]
+  .some((e) => e === document.activeElement || (e.type !== 'number' && !('kept' in e.dataset) && e.value !== ''));
 
 async function reachable(): Promise<boolean> {
   try {

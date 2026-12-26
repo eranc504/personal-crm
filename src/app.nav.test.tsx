@@ -149,3 +149,24 @@ test('the icon shortcut opens quick log above Today', async () => {
   await phoneBack();
   expect(onToday()).toBeTruthy();
 });
+
+test('reloading inside the quick log form brings the form back with its text', async () => {
+  await start();
+  tab('תיעוד מהיר');
+  fireEvent.click(screen.getByText('דנה כהן'));
+  fireEvent.input(screen.getByLabelText('סיכום'), { target: { value: 'באמצע משפט' } });
+  cleanup();
+  render(<App />);
+  expect(((await screen.findByLabelText('סיכום')) as HTMLTextAreaElement).value).toBe('באמצע משפט');
+});
+test('renewing the Google connection right after a shortcut keeps quick log open', async () => {
+  history.replaceState(null, '', '/?action=quick-log');
+  render(<App />);
+  await waitFor(() => screen.getByLabelText('חיפוש איש קשר'));
+  cleanup();
+  history.replaceState(null, '', '/');
+  render(<App />);
+  await waitFor(() => screen.getByLabelText('חיפוש איש קשר'));
+  fireEvent.click(await screen.findByText('דנה כהן'));
+  expect(screen.getByLabelText('סיכום')).toBeTruthy();
+});

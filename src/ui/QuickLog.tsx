@@ -23,7 +23,9 @@ interface Props {
 const val = (e: Event) => (e.target as HTMLInputElement).value;
 
 export function QuickLog({ contacts, data, preselected, onPick, addMeeting, addFollowUp, onDone, onCancel }: Props) {
-  const [picked, setPicked] = useState<Contact | undefined>(preselected);
+  const [own, setPicked] = useState<Contact | undefined>();
+  // After a reload the contacts arrive a moment later, and so does `preselected`.
+  const picked = preselected ?? own;
   const [query, setQuery] = useState('');
 
   const list = useMemo(() => {
@@ -65,7 +67,7 @@ function LogForm({ contact, addMeeting, addFollowUp, onSaved, onBack }: Pick<Pro
 }) {
   const draft = useDraft(`quicklog:${contact.resourceName}`, {
     kind: 'call' as Meeting['kind'], at: toLocalInput(new Date()), summary: '', decisions: '', task: '', due: '',
-  });
+  }, { text: ['summary', 'decisions', 'task'], clock: 'at' });
   const { kind, at, summary, decisions, task, due } = draft.value;
   const [error, setError] = useState('');
 
@@ -89,7 +91,7 @@ function LogForm({ contact, addMeeting, addFollowUp, onSaved, onBack }: Pick<Pro
         <h1>{contact.name}</h1>
       </div>
       <div class="card">
-        <DraftNotice draft={draft} />
+        <DraftNotice draft={draft} at={at} />
         <div class="seg" role="radiogroup" aria-label="סוג">
           {(Object.keys(KIND_LABELS) as Meeting['kind'][]).map((k) => (
             <button type="button" key={k} role="radio" aria-checked={kind === k} class={kind === k ? 'on' : ''} onClick={() => draft.set({ kind: k })}>{KIND_LABELS[k]}</button>

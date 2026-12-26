@@ -1,4 +1,4 @@
-import { buildRenewUrl, consumeRedirect, renewByRedirect } from './redirect';
+import { buildRenewUrl, consumeRedirect, renewByRedirect, typing } from './redirect';
 
 const T = 1_800_000_000_000;
 const deps = (over = {}) => ({ now: () => T, online: () => true, busy: () => false, reachable: async () => true, go: vi.fn(), ...over });
@@ -61,4 +61,15 @@ test('no loop when a fresh token keeps being rejected', async () => {
   expect((await start()).ok).toBe(false);
   history.replaceState(null, '', '/#access_token=again&scope=s1&state=');
   expect(consumeRedirect()).toBeNull();
+});
+
+test('text that is kept on the device does not hold back the renewal, unless the user is typing it now', () => {
+  document.body.innerHTML = '<input id="a" data-kept value="משימה"><input id="b"><input type="number" value="3">';
+  expect(typing()).toBe(false);
+  document.getElementById('a')!.focus();
+  expect(typing()).toBe(true);
+  document.getElementById('a')!.blur();
+  (document.getElementById('b') as HTMLInputElement).value = 'לא שמור';
+  expect(typing()).toBe(true);
+  document.body.innerHTML = '';
 });

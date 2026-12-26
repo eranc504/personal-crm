@@ -13,7 +13,7 @@ import { TabIcon } from './ui/TabIcon';
 import { QuickLog } from './ui/QuickLog';
 import { PreMeeting } from './ui/PreMeeting';
 import { readLaunchAction } from './launchAction';
-import { HOME, useNav, type Nav, type Tab } from './ui/useNav';
+import { HOME, MODES, useNav, type Nav, type Tab } from './ui/useNav';
 import { ALL_CONTACTS, ContactsScreen, type ListView } from './ui/ContactsScreen';
 
 const TABS: { id: Tab; label: string }[] = [
@@ -27,7 +27,7 @@ const NAV = 'crm.nav';
 function loadNav(): Nav {
   try {
     const n = JSON.parse(sessionStorage.getItem(NAV) ?? 'null');
-    if (TABS.some((t) => t.id === n?.tab)) return { tab: n.tab, openId: n.openId ?? null, mode: 'view' };
+    if (TABS.some((t) => t.id === n?.tab)) return { ...n, openId: n.openId ?? null, mode: MODES.includes(n.mode) ? n.mode : 'view' };
   } catch { /* start at Today */ }
   return HOME;
 }
@@ -43,7 +43,7 @@ export function App() {
   const { nav, go, back, finish, selectTab } = useNav(loadNav);
   const { tab, openId, mode } = nav;
   const [listView, setListView] = useState<ListView>(ALL_CONTACTS);
-  useEffect(() => { sessionStorage.setItem(NAV, JSON.stringify({ tab, openId })); }, [tab, openId]);
+  useEffect(() => { sessionStorage.setItem(NAV, JSON.stringify(nav)); }, [nav]);
   useEffect(() => {
     const action = readLaunchAction(location.search);
     if (!action) return;

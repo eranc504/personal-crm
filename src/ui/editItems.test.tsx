@@ -97,3 +97,13 @@ test('a task can be deleted from the card', () => {
   fireEvent.click(within(screen.getByText('לשלוח הצעה').closest('li')!).getByRole('button', { name: 'מחיקה' }));
   expect(a.removeItem).toHaveBeenCalledWith('followUp', 'f1');
 });
+test('a meeting that changes on another device while being edited keeps that change', async () => {
+  const a = { addMeeting: vi.fn(), addFollowUp: vi.fn(), toggleFollowUp: vi.fn(), addPoint: vi.fn(), removeItem: vi.fn(), updateItem: vi.fn(), setEveryDays: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onBack: vi.fn() };
+  const { rerender } = render(<ContactCard contact={dana} data={data} {...a} />);
+  press('עריכת פגישה');
+  fireEvent.input(form('עריכת פגישה').getByLabelText('מקום'), { target: { value: 'משרד' } });
+  rerender(<ContactCard contact={dana} data={{ ...data, meetings: [{ ...data.meetings[0], summary: 'סיכום חדש יותר', updatedAt: 'y' }] }} {...a} />);
+  await screen.findByDisplayValue('סיכום חדש יותר');
+  press('שמירת פגישה');
+  expect(a.updateItem.mock.calls[0][2]).toMatchObject({ place: 'משרד', summary: 'סיכום חדש יותר' });
+});

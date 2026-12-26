@@ -153,3 +153,56 @@ test('a new contact that was not saved survives leaving; cancel throws it away',
   add();
   expect(field('שם').value).toBe('');
 });
+
+test('a contact that changes in Google while the form is open: only what the user typed is saved', async () => {
+  const onSave = vi.fn(async (_c: Contact) => {});
+  const form = (c: Contact) => <ContactForm contact={c} allLabels={[]} onSave={onSave} onCancel={() => {}} />;
+  const { rerender } = render(form(dana));
+  type('חברה', 'אלפא');
+  rerender(form({ ...dana, etag: 'newer', phones: ['052-9998888'], company: 'בטא' }));
+  await waitFor(() => expect(field('טלפונים (מופרדים בפסיק)').value).toBe('052-9998888'));
+  expect(field('חברה').value).toBe('אלפא');
+  press('שמירה');
+  await waitFor(() => expect(onSave).toHaveBeenCalled());
+  expect(onSave.mock.calls[0][0]).toMatchObject({ etag: 'newer', phones: ['052-9998888'], company: 'אלפא' });
+});
+
+describe('the date of a log', () => {
+  const day = (n: number) => vi.setSystemTime(new Date(2026, 11, n, 10, 0));
+  const savedDay = (p: { addMeeting: ReturnType<typeof vi.fn> }) => new Date(p.addMeeting.mock.calls[0][0].at).getDate();
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); day(20); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('choosing only the kind keeps no old date', () => {
+    quickLog(dana);
+    fireEvent.click(screen.getByRole('radio', { name: 'פגישה' }));
+    cleanup();
+    day(26);
+    const p = quickLog(dana);
+    expect(screen.queryByText(RESTORED)).toBeNull();
+    type('סיכום', 'חדש');
+    press('שמירה');
+    expect(savedDay(p)).toBe(26);
+  });
+  test('restored text keeps the day it was written, and says which day', () => {
+    quickLog(dana);
+    type('סיכום', 'שיחה מאותו יום');
+    cleanup();
+    day(26);
+    const p = quickLog(dana);
+    expect(screen.getByText(/מתאריך 20\.12\.2026/)).toBeTruthy();
+    press('שמירה');
+    expect(savedDay(p)).toBe(20);
+  });
+  test('deleting restored text by hand starts from today', () => {
+    quickLog(dana);
+    type('סיכום', 'ישן');
+    cleanup();
+    day(26);
+    const p = quickLog(dana);
+    type('סיכום', '');
+    type('סיכום', 'חדש');
+    press('שמירה');
+    expect(savedDay(p)).toBe(26);
+  });
+});

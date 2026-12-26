@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 export type Tab = 'today' | 'contacts' | 'settings';
-export type Mode = 'view' | 'edit' | 'add' | 'quicklog' | 'prep';
+export const MODES = ['view', 'edit', 'add', 'quicklog', 'prep'] as const;
+export type Mode = (typeof MODES)[number];
 /** `picked`: the contact was chosen inside quick log, so one step back is the choosing screen. */
 export interface Nav { tab: Tab; openId: string | null; mode: Mode; picked?: boolean }
 interface Entry { crmNav: Nav; depth: number; scroll?: number }

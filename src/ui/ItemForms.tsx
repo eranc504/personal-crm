@@ -23,7 +23,7 @@ export function MeetingForm({ contactId, meeting, onSave, onCancel }: {
   const startAt = toLocalInput(meeting ? new Date(meeting.at) : new Date());
   const draft = useDraft(meeting ? editKey('meeting', meeting.id) : `meeting:${contactId}`, {
     kind: meeting?.kind ?? 'meeting', at: startAt, place: meeting?.place ?? '', summary: meeting?.summary ?? '', decisions: meeting?.decisions ?? '',
-  }, meeting?.updatedAt);
+  }, meeting ? { version: meeting.updatedAt } : { text: ['place', 'summary', 'decisions'], clock: 'at' });
   const { kind, at, place, summary, decisions } = draft.value;
 
   function when(): string {
@@ -38,7 +38,7 @@ export function MeetingForm({ contactId, meeting, onSave, onCancel }: {
       draft.clear();
       onSave({ kind, at: when(), place: place || undefined, summary, decisions: decisions || undefined });
     }}>
-      <DraftNotice draft={draft} />
+      <DraftNotice draft={draft} at={meeting ? undefined : at} />
       <label>סוג
         <select value={kind} onChange={(e) => draft.set({ kind: val(e) as Meeting['kind'] })}>
           {Object.entries(KIND_LABELS).map(([k, v]) => <option value={k} key={k}>{v}</option>)}
@@ -79,7 +79,7 @@ function ShortForm({ name, text, draft, onSave, onCancel, children }: {
 }
 
 export function TaskForm({ task, onSave, onCancel }: { task: FollowUp; onSave: (p: ItemPatch['followUp']) => void; onCancel: () => void }) {
-  const draft = useDraft(editKey('followUp', task.id), { text: task.text, due: task.due ?? '' }, task.updatedAt);
+  const draft = useDraft(editKey('followUp', task.id), { text: task.text, due: task.due ?? '' }, { version: task.updatedAt });
   const { text, due } = draft.value;
   return (
     <ShortForm name="עריכת משימה" text={text} draft={draft} onCancel={onCancel} onSave={(t) => onSave({ text: t, due: due || undefined })}>
@@ -90,7 +90,7 @@ export function TaskForm({ task, onSave, onCancel }: { task: FollowUp; onSave: (
 }
 
 export function PointForm({ point, onSave, onCancel }: { point: PersonalPoint; onSave: (p: ItemPatch['point']) => void; onCancel: () => void }) {
-  const draft = useDraft(editKey('point', point.id), { text: point.text, category: point.category }, point.updatedAt);
+  const draft = useDraft(editKey('point', point.id), { text: point.text, category: point.category }, { version: point.updatedAt });
   const { text, category } = draft.value;
   return (
     <ShortForm name="עריכת נקודה" text={text} draft={draft} onCancel={onCancel} onSave={(t) => onSave({ text: t, category })}>

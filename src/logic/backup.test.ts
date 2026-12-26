@@ -42,19 +42,26 @@ test('what exists now is never overwritten by an older backup, and new items sta
   expect(r.data).toEqual(current);
   expect(r.restored).toBe(0);
 });
-test('contacts that got a new Google id are found by phone or email', () => {
-  const byPhone = restore(crm(), [contact('new', { phones: ['+972 50 111 2222'] })]);
+test('someone else with the same phone never gets the items', () => {
+  const r = restore(full(), [contact('2', { name: 'רון לוי', phones: ['050-1112222'] })]);
+  expect(r.data.meetings[0].contactId).toBe('people/1');
+  const empty = restore(crm(), [contact('2', { name: 'רון לוי', phones: ['050-1112222'] })]);
+  expect(empty.data.points[0].contactId).toBe('people/1');
+  expect(empty.unmatched).toBe(4);
+});
+test('contacts that got a new Google id are found by name together with phone or email', () => {
+  const byPhone = restore(crm(), [contact('new', { name: 'דנה כהן', phones: ['+972 50 111 2222'] })]);
   expect(byPhone.data.meetings[0].contactId).toBe('people/new');
   expect(byPhone.data.settings[0].contactId).toBe('people/new');
-  const byEmail = restore(crm(), [contact('new', { emails: ['dana@x.com'] })]);
+  const byEmail = restore(crm(), [contact('new', { name: ' דנה כהן', emails: ['dana@x.com'] })]);
   expect(byEmail.data.points[0].contactId).toBe('people/new');
   // Items still on the device under the old id move too.
-  const stranded = restore(full(), [contact('new', { phones: ['0501112222'] })]);
+  const stranded = restore(full(), [contact('new', { name: 'דנה כהן', phones: ['0501112222'] })]);
   expect(stranded.data.meetings).toEqual([{ ...meeting('m1'), contactId: 'people/new', updatedAt: now.toISOString() }]);
   expect(stranded.data.settings.filter((s) => s.contactId === 'people/new')).toHaveLength(1);
 });
 test('an unclear match is not guessed; the item is kept and counted', () => {
-  const twins = [contact('a', { phones: ['0501112222'] }), contact('b', { phones: ['0501112222'] })];
+  const twins = [contact('a', { name: 'דנה כהן', phones: ['0501112222'] }), contact('b', { name: 'דנה כהן', phones: ['0501112222'] })];
   const r = restore(crm(), twins);
   expect(r.data.meetings[0].contactId).toBe('people/1');
   expect(r.unmatched).toBe(4);
